@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -23,6 +23,20 @@ public enum ScanUiState
 public sealed record NavigationItem(string Key, string Label, string IconData);
 
 public sealed record FindingFilterOption(string Key, string Label);
+
+public sealed class ScanHistoryEntry
+{
+    public DateTimeOffset CompletedUtc { get; set; }
+    public string CoverageStatus { get; set; } = "Completed";
+    public string Categories { get; set; } = string.Empty;
+    public int RootCount { get; set; }
+    public long FilesChecked { get; set; }
+    public int FindingCount { get; set; }
+    public int HighCount { get; set; }
+    public int MediumCount { get; set; }
+    public int InaccessibleCount { get; set; }
+    public double DurationSeconds { get; set; }
+}
 
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
@@ -116,6 +130,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             new NavigationItem("roblox", "Roblox PC Check", "M5,5 H19 V19 H5 Z M8,8 H16 V16 H8 Z M9,3 L9,6 M15,3 L15,6 M9,18 L9,21 M15,18 L15,21"),
             new NavigationItem("minecraft", "Minecraft PC Check", "M12,3 L20,7 V17 L12,21 L4,17 V7 Z M4,7 L12,11 L20,7 M12,11 V21 M8,5 L16,9"),
             new NavigationItem("full", "Full PC Check", "M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z M8,12 L11,15 L16,9"),
+            new NavigationItem("profiles", "Game Scan Profiles", "M4,4 H9 V9 H4 Z M15,4 H20 V9 H15 Z M4,15 H9 V20 H4 Z M15,15 H20 V20 H15 Z"),
+            new NavigationItem("inspector", "Roblox Process Inspector", "M4,12 H8 L10,6 L14,18 L16,12 H20 M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3"),
+            new NavigationItem("security", "Cybersecurity Center", "M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z M12,8 V13 M12,16 V16.2"),
+            new NavigationItem("cleaner", "PC Cleaner", "M4,7 H20 M9,7 V4 H15 V7 M6,7 L7,21 H17 L18,7 M10,11 V17 M14,11 V17"),
             new NavigationItem("settings", "Settings", "M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M5,5 L7,7 M17,17 L19,19 M19,5 L17,7 M7,17 L5,19"),
             new NavigationItem("about", "About", "M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M12,11 V16 M12,8 V8.1")
         ];
@@ -129,6 +147,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             new ScanProfileOption(ScanProfileKind.Custom, "Custom Folder Scan", "Scan only the folders you add, with the categories you select.")
         ];
         _selectedProfileOption = ProfileOptions.First(p => p.Kind == ScanProfileKind.Full);
+
+        GameProfiles = new ObservableCollection<GameProfile>(GameProfileCatalog.Create());
+        foreach (var profile in GameProfiles)
+            profile.PropertyChanged += (_, _) => RaiseGameProfileProperties();
 
         LoadCommonFolders();
         LoadGameFolders();
@@ -147,6 +169,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         FindingsView = CollectionViewSource.GetDefaultView(Findings);
         FindingsView.Filter = FilterFinding;
+        RobloxModulesView = CollectionViewSource.GetDefaultView(RobloxModules);
+        RobloxModulesView.Filter = FilterModule;
         Findings.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasFindings));
@@ -159,6 +183,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(PcStatusLabel));
             OnPropertyChanged(nameof(PcStatusDetail));
             OnPropertyChanged(nameof(PcStatusTone));
+            OnPropertyChanged(nameof(FindingsReviewSummary));
         };
 
         RefreshDrives(initial: true);
@@ -209,7 +234,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OpenWindowsSecurityCommand = new RelayCommand(OpenWindowsSecurity);
         OpenWindowsUpdateCommand = new RelayCommand(OpenWindowsUpdate);
         OpenLocalDataFolderCommand = new RelayCommand(OpenLocalDataFolder);
+        OpenDiscordCommand = new RelayCommand(OpenDiscord);
+        OpenDeveloperPanelCommand = new RelayCommand(OpenDeveloperPanel);
+        RefreshRobloxProcessesCommand = new RelayCommand(RefreshRobloxProcesses, () => !IsInspecting);
+        InspectRobloxProcessCommand = new AsyncRelayCommand(InspectRobloxProcessAsync, () => SelectedRobloxProcess is not null && !IsInspecting);
+        CancelInspectionCommand = new RelayCommand(CancelInspection, () => IsInspecting);
+        OpenModuleLocationCommand = new RelayCommand<RobloxModuleInfo>(OpenModuleLocation);
+        MarkFindingExpectedCommand = new RelayCommand<ScanFinding>(f => SetFindingReview(f, FindingReviewState.Expected));
+        MarkFindingNotRelevantCommand = new RelayCommand<ScanFinding>(f => SetFindingReview(f, FindingReviewState.NotRelevant));
+        MarkFindingNeedsReviewCommand = new RelayCommand<ScanFinding>(f => SetFindingReview(f, FindingReviewState.NeedsReview));
+        ExportReportCommand = new AsyncRelayCommand(ExportReportAsync, () => HasScanOutcome && !IsBusy);
+        ScanCleanerCommand = new AsyncRelayCommand(ScanCleanerAsync, () => !IsCleanerScanning && !IsBusy);
+        RecycleCleanerSelectionCommand = new AsyncRelayCommand(RecycleCleanerSelectionAsync, () => CleanerCandidates.Any(c => c.IsSelected) && !IsCleanerScanning);
+        OpenCleanerItemCommand = new RelayCommand<CleanerCandidate>(OpenCleanerItem);
         SetUpdateIntervalCommand = new RelayCommand<string?>(SetUpdateInterval);
+        QuickPresetCommand = new RelayCommand(() => ApplyProfilePreset(ScanProfileKind.Quick, updatePage: true, resetSelections: true));
+        GamingPresetCommand = new RelayCommand(ApplyGamingPreset);
+        FullPresetCommand = new RelayCommand(() => { ApplyProfilePreset(ScanProfileKind.Full, updatePage: true, resetSelections: true); CurrentPageKey = "full"; });
         NavigateCommand = new RelayCommand<string?>(Navigate);
         NavigateScanCommand = new RelayCommand(OpenScanWorkspace);
         NavigateSettingsCommand = new RelayCommand(() => Navigate("settings"));
@@ -231,7 +272,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<ScanFinding> Findings { get; } = [];
     public ObservableCollection<InaccessibleArea> InaccessibleAreas { get; } = [];
     public ObservableCollection<ArchiveIssue> ArchiveIssues { get; } = [];
+    public ObservableCollection<GameProfile> GameProfiles { get; }
+    public ObservableCollection<RobloxProcessCandidate> RobloxProcesses { get; } = [];
+    public ObservableCollection<RobloxModuleInfo> RobloxModules { get; } = [];
+    public ObservableCollection<CleanerCandidate> CleanerCandidates { get; } = [];
     public ICollectionView FindingsView { get; }
+    public ICollectionView RobloxModulesView { get; }
 
     public RelayCommand<ScanFinding> ViewFindingDetailsCommand { get; }
     public RelayCommand<ScanFinding> OpenFindingLocationCommand { get; }
@@ -257,7 +303,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand OpenWindowsSecurityCommand { get; }
     public RelayCommand OpenWindowsUpdateCommand { get; }
     public RelayCommand OpenLocalDataFolderCommand { get; }
+    public RelayCommand OpenDiscordCommand { get; }
+    public RelayCommand OpenDeveloperPanelCommand { get; }
+    public RelayCommand RefreshRobloxProcessesCommand { get; }
+    public AsyncRelayCommand InspectRobloxProcessCommand { get; }
+    public RelayCommand CancelInspectionCommand { get; }
+    public RelayCommand<RobloxModuleInfo> OpenModuleLocationCommand { get; }
+    public RelayCommand<ScanFinding> MarkFindingExpectedCommand { get; }
+    public RelayCommand<ScanFinding> MarkFindingNotRelevantCommand { get; }
+    public RelayCommand<ScanFinding> MarkFindingNeedsReviewCommand { get; }
+    public AsyncRelayCommand ExportReportCommand { get; }
+    public AsyncRelayCommand ScanCleanerCommand { get; }
+    public AsyncRelayCommand RecycleCleanerSelectionCommand { get; }
+    public RelayCommand<CleanerCandidate> OpenCleanerItemCommand { get; }
     public RelayCommand<string?> SetUpdateIntervalCommand { get; }
+    public RelayCommand QuickPresetCommand { get; }
+    public RelayCommand GamingPresetCommand { get; }
+    public RelayCommand FullPresetCommand { get; }
     public RelayCommand<string?> NavigateCommand { get; }
     public RelayCommand NavigateScanCommand { get; }
     public RelayCommand NavigateSettingsCommand { get; }
@@ -273,6 +335,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(IsScanPage));
             OnPropertyChanged(nameof(IsSettingsPage));
             OnPropertyChanged(nameof(IsAboutPage));
+            OnPropertyChanged(nameof(IsProfilesPage));
+            OnPropertyChanged(nameof(IsInspectorPage));
+            OnPropertyChanged(nameof(IsSecurityCenterPage));
+            OnPropertyChanged(nameof(IsCleanerPage));
             OnPropertyChanged(nameof(CurrentPageTitle));
             OnPropertyChanged(nameof(CurrentPageSubtitle));
 
@@ -288,6 +354,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsScanPage => CurrentPageKey is "roblox" or "minecraft" or "full";
     public bool IsSettingsPage => CurrentPageKey == "settings";
     public bool IsAboutPage => CurrentPageKey == "about";
+    public bool IsProfilesPage => CurrentPageKey == "profiles";
+    public bool IsInspectorPage => CurrentPageKey == "inspector";
+    public bool IsSecurityCenterPage => CurrentPageKey == "security";
+    public bool IsCleanerPage => CurrentPageKey == "cleaner";
 
     public string CurrentPageTitle => IsScanPage
         ? ActiveProfileTitle
@@ -295,6 +365,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             "settings" => "Settings",
             "about" => "About",
+            "profiles" => "Game Scan Profiles",
+            "inspector" => "Roblox Process Inspector",
+            "security" => "Cybersecurity Center",
+            "cleaner" => "PC Cleaner",
             _ => "Dashboard"
         };
 
@@ -302,15 +376,24 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ? ActiveProfileDescription
         : CurrentPageKey switch
         {
-            "settings" => "Updates, motion, and local preferences.",
-            "about" => "Purpose, privacy, detection limits, and update configuration.",
+            "settings" => "Updates, motion, licensing, and local preferences.",
+            "about" => "Purpose, privacy, detection limits, licensing, and update configuration.",
+            "profiles" => "Selectable game profiles with honest support status. Only profiles with real local checks are marked Supported.",
+            "inspector" => "Read-only review of the official Roblox client and its loaded modules. Windows only, no memory inspection.",
+            "security" => "Windows Security status, privacy guidance, and safety recommendations you control.",
+            "cleaner" => "A reviewed preview of candidate temporary files. Nothing is removed without explicit confirmation.",
             _ => "A local, honest check of this PC."
         };
 
     public void Navigate(string? key)
     {
-        if (key is "dashboard" or "roblox" or "minecraft" or "full" or "settings" or "about")
+        if (key is "dashboard" or "roblox" or "minecraft" or "full" or "profiles" or "inspector"
+            or "security" or "cleaner" or "settings" or "about")
+        {
             CurrentPageKey = key;
+            if (key == "inspector" && RobloxProcesses.Count == 0 && !IsInspecting)
+                RefreshRobloxProcesses();
+        }
     }
 
     private static ScanProfileKind ScanProfileKindForPage(string key) => key switch
@@ -394,6 +477,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _suppressProfilePresetOnPageChange = false;
     }
 
+    private void ApplyGamingPreset()
+    {
+        ApplyProfilePreset(ScanProfileKind.Full, updatePage: false, resetSelections: false);
+        ScanRobloxExecutables = true;
+        ScanLuaScripts = true;
+        ScanMinecraftJars = true;
+        DetectMinecraftCheatIndicators = true;
+        IncludeWindowsSecurity = true;
+        foreach (var drive in Drives) drive.IsSelected = false;
+        foreach (var location in CommonFolders) location.IsSelected = true;
+        foreach (var location in GameFolders) location.IsSelected = true;
+        RaiseScopeProperties();
+        RaiseScanConfigurationProperties();
+        CurrentPageKey = "full";
+    }
+
     public void OpenFullScanSetup()
     {
         ApplyProfilePreset(ScanProfileKind.Full, updatePage: true, resetSelections: true);
@@ -421,6 +520,43 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string VersionText => AppInfo.VersionLabel;
     public string ProductName => AppInfo.ProductName;
     public string PublisherName => AppInfo.Publisher;
+    public string BrandLine => EditionInfo.BrandLine;
+    public string EditionName => EditionInfo.Name;
+    public string EditionLabel => EditionInfo.EditionLabel;
+    public string EditionDescription => EditionInfo.EditionDescription;
+    public string DiscordInvite => EditionInfo.DiscordInvite;
+    public string PurchaseChannel => EditionInfo.PurchaseChannel;
+    public string PurchaseMessage => EditionInfo.PurchaseMessage;
+    public string WebsiteStatus => EditionInfo.WebsiteStatus;
+    public bool LicensingConfigured => EditionInfo.LicensingConfigured;
+    public string LicensingStatus => EditionInfo.LicensingConfigured
+        ? "Licensing service configured."
+        : "Licensing is not configured in this build. Premium is arranged manually through the WTX Discord, and no license server, payment, or device fingerprint is used here.";
+    public string DeveloperPanelStatus => EditionInfo.LicensingConfigured
+        ? "Developer Panel available to authorized staff."
+        : "Developer Panel is not available in this build because no licensing backend, authentication, or hosting is configured. No default admin credentials exist.";
+
+    private void OpenDeveloperPanel()
+    {
+        MessageDialog.Show(Owner, "Developer Panel",
+            "The Developer Panel requires a configured licensing backend with secure authentication, role-based access, and multi-factor authentication. " +
+            "None is configured in this build, so the panel is intentionally unavailable rather than simulated.",
+            "OK", null, warning: true);
+    }
+
+    private void OpenDiscord()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(EditionInfo.DiscordInvite) { UseShellExecute = true });
+        }
+        catch
+        {
+            MessageDialog.Show(Owner, "Discord link",
+                $"The Discord invite could not be opened automatically. Open this address in your browser: {EditionInfo.DiscordInvite}",
+                "OK", null, warning: true);
+        }
+    }
 
     public void RefreshDrives(bool initial)
     {
@@ -690,6 +826,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public string GameProfilesSummary
+    {
+        get
+        {
+            var supported = GameProfiles.Count(p => p.Status == GameProfileStatus.Supported);
+            var limited = GameProfiles.Count(p => p.Status is GameProfileStatus.Limited or GameProfileStatus.Experimental);
+            var enabled = GameProfiles.Count(p => p.IsEnabled);
+            return $"{GameProfiles.Count} profiles listed  |  {supported} supported  |  {limited} limited/experimental  |  {enabled} enabled";
+        }
+    }
+
+    public string GameProfilesHonestyNote =>
+        "A profile is only marked Supported when this build performs game-specific local checks for it. " +
+        "Limited profiles are candidates without configured rules; they can still be reviewed with generic local file checks, " +
+        "but WTX PC CHECKER does not claim reliable detection for them. No profile executes game files, inspects game memory, or interferes with anti-cheat.";
+
+    private void RaiseGameProfileProperties()
+    {
+        OnPropertyChanged(nameof(GameProfilesSummary));
+    }
+
     private void ApplyProfileSelections(ScanProfileKind kind)
     {
         ScanRobloxExecutables = kind is ScanProfileKind.Roblox or ScanProfileKind.Quick or ScanProfileKind.Full or ScanProfileKind.Custom;
@@ -813,6 +970,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(ShowResults));
             OnPropertyChanged(nameof(ShowScanMetrics));
             CloseResultsCommand?.RaiseCanExecuteChanged();
+            ExportReportCommand?.RaiseCanExecuteChanged();
         }
     }
 
@@ -937,14 +1095,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string PcStatusDetail => ScanState switch
     {
         ScanUiState.Running when IsPaused => "The scan is paused. The file count stays at the last completed boundary; resume to continue. Windows Defender scans can be cancelled but not paused.",
-        ScanUiState.Running => "WTX PC CHECK is checking the selected locations. The file count and current path come from the running scan.",
+        ScanUiState.Running => "WTX PC CHECKER is checking the selected locations. The file count and current path come from the running scan.",
         ScanUiState.Cancelled => "The scan was stopped before it finished. Results are partial, and no conclusion about this PC can be drawn.",
         ScanUiState.Failed => "The scan stopped because of an unexpected error. No conclusion about this PC can be drawn.",
         ScanUiState.Completed when HasFindings =>
             $"{Findings.Count} item{(Findings.Count == 1 ? "" : "s")} matched review indicators. Indicators are not proof of malware. Review each item, its detection method, and its limitations.",
         ScanUiState.Completed =>
             "No review indicators were flagged in the areas that could be read. This does not mean the PC is clean. Some files may have been inaccessible, and detection is not perfect.",
-        _ => "Run a scan to review selected locations. WTX PC CHECK never guarantees that a PC is clean or that every threat has been found."
+        _ => "Run a scan to review selected locations. WTX PC CHECKER never guarantees that a PC is clean or that every threat has been found."
     };
 
     public string PcStatusTone => ScanState switch
@@ -1033,6 +1191,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ScanMinecraftJars = ScanMinecraftJars,
             DetectMinecraftCheatIndicators = DetectMinecraftCheatIndicators,
             ReviewMinecraftJars = ScanMinecraftJars,
+            DeepRobloxScan = ScanRobloxExecutables,
             MaxFindings = 1000,
             MaxMinecraftReviewFindings = 300
         };
@@ -1258,6 +1417,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
               $"{high} high, {medium} medium, and {low} low or informational item{(outcome.Findings.Count == 1 ? "" : "s")} were flagged.{minecraftNote}{inaccessibleNote}{archiveNote}{limitNote}{hashNote} " +
               "This does not guarantee that the PC is clean.";
 
+        AppendHistoryIfEnabled(outcome);
         RaiseScanCounters();
         OnPropertyChanged(nameof(LiveScanMetrics));
         OnPropertyChanged(nameof(LuaFilesCheckedText));
@@ -1377,7 +1537,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (finding is null) return;
         var confirmed = MessageDialog.Show(Owner, "Open File Location",
-            "This opens File Explorer with the item selected. WTX PC CHECK will not run, change, delete, or quarantine the file. Files can still be dangerous if you choose to open them yourself.",
+            "This opens File Explorer with the item selected. WTX PC CHECKER will not run, change, delete, or quarantine the file. Files can still be dangerous if you choose to open them yourself.",
             "Open File Location", "Cancel", warning: true);
         if (!confirmed) return;
         if (!WindowsIntegration.OpenFileLocation(finding.FullPath, out var error))
@@ -1389,13 +1549,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (entry?.ExecutablePath is null)
         {
             MessageDialog.Show(Owner, "No executable path",
-                "The startup command did not contain a path that WTX PC CHECK could resolve. Review the command text in the security section.",
+                "The startup command did not contain a path that WTX PC CHECKER could resolve. Review the command text in the security section.",
                 "OK", null);
             return;
         }
 
         var confirmed = MessageDialog.Show(Owner, "Open File Location",
-            "This opens File Explorer with the startup executable selected. WTX PC CHECK will not run, change, delete, or quarantine the file.",
+            "This opens File Explorer with the startup executable selected. WTX PC CHECKER will not run, change, delete, or quarantine the file.",
             "Open File Location", "Cancel", warning: entry.Risk >= RiskLevel.Medium);
         if (!confirmed) return;
         if (!WindowsIntegration.OpenFileLocation(entry.ExecutablePath, out var error))
@@ -1407,13 +1567,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (process?.ExecutablePath is null)
         {
             MessageDialog.Show(Owner, "No executable path",
-                "Windows did not expose a path for this process, usually because it is protected. WTX PC CHECK does not inspect process memory.",
+                "Windows did not expose a path for this process, usually because it is protected. WTX PC CHECKER does not inspect process memory.",
                 "OK", null);
             return;
         }
 
         var confirmed = MessageDialog.Show(Owner, "Open File Location",
-            "This opens File Explorer with the running executable selected. WTX PC CHECK will not run, change, delete, or quarantine the file.",
+            "This opens File Explorer with the running executable selected. WTX PC CHECKER will not run, change, delete, or quarantine the file.",
             "Open File Location", "Cancel", warning: process.Risk >= RiskLevel.Medium);
         if (!confirmed) return;
         if (!WindowsIntegration.OpenFileLocation(process.ExecutablePath, out var error))
@@ -1457,9 +1617,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     FileName = Path.GetFileName(path),
                     FullPath = path,
                     FileType = FileRules.FileTypeLabel(path),
-                    Explanation = "Windows Security recorded a malware detection for this file during the Defender scan. WTX PC CHECK did not create the detection, execute the file, or remove or quarantine it. Open Windows Security for Defender's own threat details.",
+                    Explanation = "Windows Security recorded a malware detection for this file during the Defender scan. WTX PC CHECKER did not create the detection, execute the file, or remove or quarantine it. Open Windows Security for Defender's own threat details.",
                     DetectionMethod = "Windows Defender detection record queried read-only after the Defender scan.",
-                    Limitations = "Defender's detection record may be delayed, may refer to a resource inside an archive, or may require elevation to display fully. WTX PC CHECK does not verify Defender's verdict independently.",
+                    Limitations = "Defender's detection record may be delayed, may refer to a resource inside an archive, or may require elevation to display fully. WTX PC CHECKER does not verify Defender's verdict independently.",
                     Category = FindingCategory.SecurityObservation,
                     Classification = FindingClassification.MalwareDetectedByWindowsSecurity,
                     Confidence = ConfidenceLevel.High,
@@ -1529,7 +1689,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (!PrivacyDialog.Show(Owner, EffectiveReduceMotion)) return;
 
         var confirmed = MessageDialog.Show(Owner, "Run a Windows Defender scan",
-            "Windows Defender will use its own engine to scan the selected local drives. A full custom scan can take a long time. WTX PC CHECK passes the no-remediation option for this custom scan, so Defender will report detections instead of applying actions. Windows real-time protection can still act according to your Windows settings. WTX PC CHECK shows Defender's exit result, not a fabricated list of detections. Continue?",
+            "Windows Defender will use its own engine to scan the selected local drives. A full custom scan can take a long time. WTX PC CHECKER passes the no-remediation option for this custom scan, so Defender will report detections instead of applying actions. Windows real-time protection can still act according to your Windows settings. WTX PC CHECKER shows Defender's exit result, not a fabricated list of detections. Continue?",
             "Run Defender scan", "Cancel", warning: true);
         if (!confirmed) return;
 
@@ -1627,6 +1787,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SelectFixedDrivesCommand.RaiseCanExecuteChanged();
         ClearDriveSelectionCommand.RaiseCanExecuteChanged();
         CloseResultsCommand.RaiseCanExecuteChanged();
+        ExportReportCommand.RaiseCanExecuteChanged();
     }
 
     public bool IsSecurityChecking => _isSecurityChecking;
@@ -1860,12 +2021,76 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public bool ScanHistoryEnabled
+    {
+        get => Settings.ScanHistoryEnabled;
+        set
+        {
+            if (Settings.ScanHistoryEnabled == value) return;
+            Settings.ScanHistoryEnabled = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ScanHistoryDetail));
+            SaveSettings();
+        }
+    }
+
+    public string ScanHistoryDetail => Settings.ScanHistoryEnabled
+        ? "Session history is on. A summary (time, counts, coverage, categories) is written locally to your app data folder. File names, paths, hashes, and finding details are never written to history."
+        : "Scan history is off by default. Nothing is saved. You can still export a full local report manually.";
+
+    private static string ScanHistoryPath => Path.Combine(AppPaths.LocalDataDirectory, "scan-history.json");
+
+    private void AppendHistoryIfEnabled(ScanOutcome outcome)
+    {
+        if (!Settings.ScanHistoryEnabled) return;
+        try
+        {
+            Directory.CreateDirectory(AppPaths.LocalDataDirectory);
+            List<ScanHistoryEntry> entries;
+            if (File.Exists(ScanHistoryPath))
+            {
+                try
+                {
+                    entries = System.Text.Json.JsonSerializer.Deserialize<List<ScanHistoryEntry>>(
+                        File.ReadAllText(ScanHistoryPath)) ?? [];
+                }
+                catch { entries = []; }
+            }
+            else
+            {
+                entries = [];
+            }
+
+            entries.Add(new ScanHistoryEntry
+            {
+                CompletedUtc = outcome.CompletedUtc,
+                CoverageStatus = outcome.Cancelled || outcome.Failed ? "Incomplete" : "Completed",
+                Categories = ScanConfigurationSummary,
+                RootCount = outcome.Roots.Count,
+                FilesChecked = outcome.FilesChecked,
+                FindingCount = outcome.Findings.Count,
+                HighCount = outcome.Findings.Count(f => f.Risk == RiskLevel.High),
+                MediumCount = outcome.Findings.Count(f => f.Risk == RiskLevel.Medium),
+                InaccessibleCount = outcome.InaccessibleTotal,
+                DurationSeconds = Math.Round(outcome.Duration.TotalSeconds, 1)
+            });
+
+            if (entries.Count > 100) entries = entries.TakeLast(100).ToList();
+            File.WriteAllText(ScanHistoryPath,
+                System.Text.Json.JsonSerializer.Serialize(entries, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch
+        {
+            // History is best-effort and never affects the scan result.
+        }
+    }
+
     public bool EffectiveReduceMotion => Settings.ReduceMotion || !SystemParameters.ClientAreaAnimation;
     public string ReduceMotionDetail => Settings.ReduceMotion
         ? "Reduced motion is on. Scan-line and page animations are disabled."
         : SystemParameters.ClientAreaAnimation
             ? "Short fades and scan activity may be shown. Windows animations are enabled."
-            : "Windows reports that animations are disabled, so WTX PC CHECK is already reducing motion.";
+            : "Windows reports that animations are disabled, so WTX PC CHECKER is already reducing motion.";
 
     public int UpdateIntervalHours
     {
@@ -2302,6 +2527,417 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    private RobloxProcessInspectionResult _inspection = new();
+    private RobloxProcessCandidate? _selectedRobloxProcess;
+    private bool _isInspecting;
+    private CancellationTokenSource? _inspectCts;
+    private string _moduleFilter = string.Empty;
+
+    public bool IsInspecting => _isInspecting;
+    public bool HasRobloxProcesses => RobloxProcesses.Count > 0;
+    public string RobloxProcessCountText => RobloxProcesses.Count == 0
+        ? "No Roblox client process was found."
+        : $"{RobloxProcesses.Count} Roblox-related process{(RobloxProcesses.Count == 1 ? "" : "es")} found.";
+
+    public RobloxProcessCandidate? SelectedRobloxProcess
+    {
+        get => _selectedRobloxProcess;
+        set
+        {
+            if (!SetProperty(ref _selectedRobloxProcess, value)) return;
+            OnPropertyChanged(nameof(SelectedProcessIdentity));
+            OnPropertyChanged(nameof(SelectedProcessDetails));
+            OnPropertyChanged(nameof(CanInspectProcess));
+            InspectRobloxProcessCommand?.RaiseCanExecuteChanged();
+        }
+    }
+
+    public bool CanInspectProcess => SelectedRobloxProcess is not null && !IsInspecting;
+    public string SelectedProcessIdentity => SelectedRobloxProcess is null
+        ? "No process selected."
+        : $"{SelectedRobloxProcess.IdentityDisplay}  |  PID {SelectedRobloxProcess.ProcessId}";
+    public string SelectedProcessDetails => SelectedRobloxProcess is null
+        ? "Select a detected process to review its executable path, publisher, and start time."
+        : $"{SelectedRobloxProcess.PathDisplay}  |  Publisher: {SelectedRobloxProcess.PublisherDisplay}  |  Started: {SelectedRobloxProcess.StartTimeDisplay}";
+
+    public string ModuleFilter
+    {
+        get => _moduleFilter;
+        set
+        {
+            if (!SetProperty(ref _moduleFilter, value)) return;
+            RobloxModulesView?.Refresh();
+            OnPropertyChanged(nameof(RobloxModuleCountText));
+        }
+    }
+
+    public bool HasInspectionResult => _inspection.State is not InspectorState.Idle;
+    public string InspectionStateLabel => _inspection.State switch
+    {
+        InspectorState.Running => "Inspecting",
+        InspectorState.Completed => "Complete",
+        InspectorState.Incomplete => "Incomplete",
+        InspectorState.Failed => "Failed",
+        InspectorState.Unavailable => "Unavailable",
+        _ => "Not inspected"
+    };
+    public string InspectionTone => _inspection.State switch
+    {
+        InspectorState.Completed => "Positive",
+        InspectorState.Incomplete => "Warning",
+        InspectorState.Failed or InspectorState.Unavailable => "Danger",
+        InspectorState.Running => "Active",
+        _ => "Neutral"
+    };
+    public string InspectionMessage => string.IsNullOrWhiteSpace(_inspection.Message)
+        ? "Process inspection is read-only. Enumerates module names and paths only; never reads memory, injects code, or interferes with Roblox."
+        : _inspection.Message;
+    public string RobloxModuleCountText => $"{RobloxModules.Count} module{(RobloxModules.Count == 1 ? "" : "s")} listed";
+    public string InspectionChangeText
+    {
+        get
+        {
+            if (_inspection.State is InspectorState.Idle) return string.Empty;
+            if (_inspection.ModulesAddedDuringInspection.Count == 0 && _inspection.ModulesRemovedDuringInspection.Count == 0)
+                return $"Module inventory stable ({_inspection.ModuleCountAtStart} at start, {_inspection.ModuleCountAtEnd} at end).";
+            var parts = new List<string>();
+            if (_inspection.ModulesAddedDuringInspection.Count > 0)
+                parts.Add($"{_inspection.ModulesAddedDuringInspection.Count} module(s) appeared");
+            if (_inspection.ModulesRemovedDuringInspection.Count > 0)
+                parts.Add($"{_inspection.ModulesRemovedDuringInspection.Count} module(s) disappeared");
+            return "Inventory changed during inspection: " + string.Join(", ", parts) + ". Changes are review items, not proof of injection.";
+        }
+    }
+    public string InspectionAccessNote => _inspection.AccessDenied
+        ? "Windows denied access to part of this process. WTX PC CHECKER does not elevate privileges or bypass access controls."
+        : "Ordinary module enumeration may not reveal every possible form of injected code. No memory was read.";
+
+    private void RefreshRobloxProcesses()
+    {
+        RobloxProcesses.Clear();
+        foreach (var candidate in RobloxProcessInspector.FindCandidates())
+            RobloxProcesses.Add(candidate);
+        if (SelectedRobloxProcess is not null && !RobloxProcesses.Contains(SelectedRobloxProcess))
+            SelectedRobloxProcess = null;
+        SelectedRobloxProcess ??= RobloxProcesses.FirstOrDefault(p => p.LooksOfficial) ?? RobloxProcesses.FirstOrDefault();
+        OnPropertyChanged(nameof(HasRobloxProcesses));
+        OnPropertyChanged(nameof(RobloxProcessCountText));
+        OnPropertyChanged(nameof(SelectedProcessIdentity));
+        OnPropertyChanged(nameof(SelectedProcessDetails));
+        InspectRobloxProcessCommand?.RaiseCanExecuteChanged();
+    }
+
+    private async Task InspectRobloxProcessAsync()
+    {
+        if (SelectedRobloxProcess is null || IsInspecting) return;
+        var candidate = SelectedRobloxProcess;
+        _isInspecting = true;
+        OnPropertyChanged(nameof(IsInspecting));
+        OnPropertyChanged(nameof(CanInspectProcess));
+        InspectRobloxProcessCommand?.RaiseCanExecuteChanged();
+        RefreshRobloxProcessesCommand?.RaiseCanExecuteChanged();
+        CancelInspectionCommand?.RaiseCanExecuteChanged();
+        RobloxModules.Clear();
+        _inspection = new RobloxProcessInspectionResult
+        {
+            State = InspectorState.Running,
+            Message = "Enumerating the selected Roblox process modules read-only...",
+            Process = candidate,
+            StartedUtc = DateTimeOffset.UtcNow
+        };
+        OnPropertyChanged(nameof(InspectionStateLabel));
+        OnPropertyChanged(nameof(InspectionTone));
+        OnPropertyChanged(nameof(InspectionMessage));
+        OnPropertyChanged(nameof(HasInspectionResult));
+
+        _inspectCts = new CancellationTokenSource();
+        try
+        {
+            var result = await Task.Run(
+                () => RobloxProcessInspector.Inspect(candidate, _inspectCts.Token),
+                _inspectCts.Token);
+            _inspection = result;
+            RobloxModules.Clear();
+            foreach (var module in result.Modules.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase))
+                RobloxModules.Add(module);
+        }
+        catch (OperationCanceledException)
+        {
+            _inspection = new RobloxProcessInspectionResult
+            {
+                State = InspectorState.Incomplete,
+                Message = "The process inspection was cancelled. Results are incomplete.",
+                Process = candidate,
+                CompletedUtc = DateTimeOffset.UtcNow
+            };
+        }
+        catch
+        {
+            _inspection = new RobloxProcessInspectionResult
+            {
+                State = InspectorState.Failed,
+                Message = "The process inspection failed unexpectedly. No conclusion is drawn.",
+                Process = candidate,
+                CompletedUtc = DateTimeOffset.UtcNow
+            };
+        }
+        finally
+        {
+            _inspectCts?.Dispose();
+            _inspectCts = null;
+            _isInspecting = false;
+            OnPropertyChanged(nameof(IsInspecting));
+            OnPropertyChanged(nameof(CanInspectProcess));
+            OnPropertyChanged(nameof(InspectionStateLabel));
+            OnPropertyChanged(nameof(InspectionTone));
+            OnPropertyChanged(nameof(InspectionMessage));
+            OnPropertyChanged(nameof(InspectionChangeText));
+            OnPropertyChanged(nameof(InspectionAccessNote));
+            OnPropertyChanged(nameof(HasInspectionResult));
+            OnPropertyChanged(nameof(RobloxModuleCountText));
+            RobloxModulesView?.Refresh();
+            InspectRobloxProcessCommand?.RaiseCanExecuteChanged();
+            RefreshRobloxProcessesCommand?.RaiseCanExecuteChanged();
+            CancelInspectionCommand?.RaiseCanExecuteChanged();
+        }
+    }
+
+    private void CancelInspection()
+    {
+        _inspectCts?.Cancel();
+    }
+
+    private bool FilterModule(object item)
+    {
+        if (item is not RobloxModuleInfo module) return false;
+        if (string.IsNullOrWhiteSpace(_moduleFilter)) return true;
+        return module.Name.Contains(_moduleFilter, StringComparison.OrdinalIgnoreCase)
+            || module.Path.Contains(_moduleFilter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void OpenModuleLocation(RobloxModuleInfo? module)
+    {
+        if (module is null || string.IsNullOrWhiteSpace(module.Path)) return;
+        var confirmed = MessageDialog.Show(Owner, "Open module location",
+            "This opens File Explorer with the module selected. WTX PC CHECKER does not load, run, or modify the file.",
+            "Open location", "Cancel", warning: true);
+        if (!confirmed) return;
+        if (!WindowsIntegration.OpenFileLocation(module.Path, out var error))
+            MessageDialog.Show(Owner, "Location unavailable", error, "OK", null, warning: true);
+    }
+
+    private void SetFindingReview(ScanFinding? finding, FindingReviewState state)
+    {
+        if (finding is null) return;
+        finding.ReviewState = state;
+        FindingsView?.Refresh();
+        OnPropertyChanged(nameof(FindingsReviewSummary));
+    }
+
+    public string FindingsReviewSummary
+    {
+        get
+        {
+            var needs = Findings.Count(f => f.ReviewState == FindingReviewState.NeedsReview);
+            var expected = Findings.Count(f => f.ReviewState == FindingReviewState.Expected);
+            var notRelevant = Findings.Count(f => f.ReviewState == FindingReviewState.NotRelevant);
+            return $"{Findings.Count} finding(s)  |  {needs} need review  |  {expected} expected  |  {notRelevant} not relevant";
+        }
+    }
+
+    private async Task ExportReportAsync()
+    {
+        if (!HasScanOutcome || IsBusy) return;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export local scan report",
+            FileName = $"WTX-PC-CHECKER-report-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
+            Filter = "Text report (*.txt)|*.txt|All files (*.*)|*.*",
+            AddExtension = true,
+            DefaultExt = ".txt"
+        };
+        if (dialog.ShowDialog(Owner) != true) return;
+
+        var builder = new System.Text.StringBuilder();
+        builder.AppendLine("WTX PC CHECKER - Local Scan Report");
+        builder.AppendLine("Made by WTX DEVELOPMENT");
+        builder.AppendLine("=================================================");
+        builder.AppendLine($"App version: {AppInfo.Version}");
+        builder.AppendLine($"Ruleset: embedded local indicator database (no online reputation lookup)");
+        builder.AppendLine($"Generated (local time): {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        builder.AppendLine($"Last scan: {LastScanText}");
+        builder.AppendLine($"Coverage status: {ScanStatusLabel} ({(ScanState == ScanUiState.Cancelled || ScanState == ScanUiState.Failed ? "INCOMPLETE - not a clean result" : "completed for readable scope")})");
+        builder.AppendLine($"Scan scope: {ScanScopeDisplay}");
+        builder.AppendLine($"Categories: {ScanConfigurationSummary}");
+        builder.AppendLine($"Files checked: {FilesChecked}; directories checked: {DirectoriesChecked}; inaccessible items: {InaccessibleCount}");
+        builder.AppendLine($"Findings: {Findings.Count} total ({Findings.Count(f => f.Risk == RiskLevel.High)} high, {Findings.Count(f => f.Risk == RiskLevel.Medium)} medium, {Findings.Count(f => f.Risk is RiskLevel.Low or RiskLevel.Info)} low/info)");
+        builder.AppendLine("This report is a defensive aid. It does not prove the PC is clean or infected.");
+        builder.AppendLine();
+
+        builder.AppendLine("FINDINGS");
+        builder.AppendLine("--------");
+        if (Findings.Count == 0)
+        {
+            builder.AppendLine("No review indicators were flagged in the readable scope. This does not guarantee the PC is clean.");
+        }
+        else
+        {
+            foreach (var f in Findings.OrderByDescending(f => f.Risk).ThenBy(f => f.FileName, StringComparer.OrdinalIgnoreCase))
+            {
+                builder.AppendLine($"[{f.RiskLabel}] {f.ClassificationLabel} - {f.FileName}");
+                builder.AppendLine($"  Path: {f.FullPath}");
+                builder.AppendLine($"  Type: {f.FileType}; Size: {f.SizeText}; Modified: {f.ModifiedText}");
+                builder.AppendLine($"  Category: {f.CategoryLabel}; Confidence: {f.ConfidenceLabel}; Review: {f.ReviewLabel}");
+                builder.AppendLine($"  Reason: {f.Explanation}");
+                builder.AppendLine($"  Evidence: {f.Evidence}");
+                builder.AppendLine($"  Detection: {f.DetectionMethod}");
+                builder.AppendLine($"  Limitations: {f.Limitations}");
+                if (!string.IsNullOrWhiteSpace(f.Sha256)) builder.AppendLine($"  SHA-256: {f.Sha256}");
+                builder.AppendLine();
+            }
+        }
+
+        if (InaccessibleAreas.Count > 0)
+        {
+            builder.AppendLine("SKIPPED / INACCESSIBLE LOCATIONS");
+            builder.AppendLine("---------------------------------");
+            foreach (var area in InaccessibleAreas)
+                builder.AppendLine($"{area.Path} - {area.Reason}");
+            builder.AppendLine();
+        }
+
+        if (ArchiveIssues.Count > 0)
+        {
+            builder.AppendLine("ARCHIVES NOT FULLY CHECKED");
+            builder.AppendLine("--------------------------");
+            foreach (var issue in ArchiveIssues)
+                builder.AppendLine($"{issue.Path} - {issue.Reason}");
+            builder.AppendLine();
+        }
+
+        try
+        {
+            await File.WriteAllTextAsync(dialog.FileName, builder.ToString());
+            MessageDialog.Show(Owner, "Report exported",
+                "The local report was written to the location you chose. No scan data was uploaded anywhere.",
+                "OK", null);
+        }
+        catch (Exception ex)
+        {
+            MessageDialog.Show(Owner, "Report export failed",
+                $"The report could not be written. {ex.Message}", "OK", null, warning: true);
+        }
+    }
+
+    private bool _isCleanerScanning;
+    private string _cleanerNote = "Run the preview to list candidate temporary files. Nothing is removed without your confirmation.";
+    private int _cleanerInaccessible;
+
+    public bool IsCleanerScanning => _isCleanerScanning;
+    public bool HasCleanerCandidates => CleanerCandidates.Count > 0;
+    public string CleanerNote
+    {
+        get => _cleanerNote;
+        private set => SetProperty(ref _cleanerNote, value);
+    }
+    public string CleanerTotalText => AppFormat.Bytes(CleanerCandidates.Sum(c => c.SizeBytes));
+    public string CleanerSelectedText
+    {
+        get
+        {
+            var selected = CleanerCandidates.Where(c => c.IsSelected).ToList();
+            return selected.Count == 0
+                ? "No files selected"
+                : $"{selected.Count} file(s) selected  |  {AppFormat.Bytes(selected.Sum(c => c.SizeBytes))}";
+        }
+    }
+    public string CleanerCandidatesText => CleanerCandidates.Count == 0
+        ? "No candidate temporary files are listed yet."
+        : $"{CleanerCandidates.Count} candidate file(s)  |  {CleanerTotalText}" + (_cleanerInaccessible > 0 ? $"  |  {AppFormat.Count(_cleanerInaccessible)} could not be read" : string.Empty);
+
+    private async Task ScanCleanerAsync()
+    {
+        if (IsCleanerScanning || IsBusy) return;
+        _isCleanerScanning = true;
+        OnPropertyChanged(nameof(IsCleanerScanning));
+        ScanCleanerCommand?.RaiseCanExecuteChanged();
+        CleanerCandidates.Clear();
+        CleanerNote = "Scanning temporary folders read-only...";
+        try
+        {
+            var result = await Task.Run(() => PcCleanerService.Scan(CancellationToken.None));
+            foreach (var candidate in result.Candidates)
+            {
+                candidate.PropertyChanged += CleanerCandidate_PropertyChanged;
+                CleanerCandidates.Add(candidate);
+            }
+            _cleanerInaccessible = result.InaccessibleCount;
+            CleanerNote = result.Note;
+        }
+        catch
+        {
+            CleanerNote = "The temporary-folder preview failed. Nothing was changed.";
+        }
+        finally
+        {
+            _isCleanerScanning = false;
+            OnPropertyChanged(nameof(IsCleanerScanning));
+            OnPropertyChanged(nameof(HasCleanerCandidates));
+            OnPropertyChanged(nameof(CleanerTotalText));
+            OnPropertyChanged(nameof(CleanerCandidatesText));
+            OnPropertyChanged(nameof(CleanerSelectedText));
+            ScanCleanerCommand?.RaiseCanExecuteChanged();
+            RecycleCleanerSelectionCommand?.RaiseCanExecuteChanged();
+        }
+    }
+
+    private void CleanerCandidate_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(CleanerCandidate.IsSelected)) return;
+        OnPropertyChanged(nameof(CleanerSelectedText));
+        RecycleCleanerSelectionCommand?.RaiseCanExecuteChanged();
+    }
+
+    private async Task RecycleCleanerSelectionAsync()
+    {
+        var selected = CleanerCandidates.Where(c => c.IsSelected).Select(c => c.Path).ToList();
+        if (selected.Count == 0) return;
+        var confirmed = MessageDialog.Show(Owner, "Move selected files to the Recycle Bin",
+            $"This will move {selected.Count} file(s) ({CleanerSelectedText}) from the Windows temporary folder to the Recycle Bin.\n\n" +
+            "Files currently in use by a program may fail to move. Nothing outside the temporary folder is ever touched. " +
+            "You can restore files from the Recycle Bin. Continue?",
+            "Move to Recycle Bin", "Cancel", warning: true);
+        if (!confirmed) return;
+
+        var result = await Task.Run(() => PcCleanerService.Recycle(selected));
+        CleanerNote = result.note;
+        foreach (var path in selected)
+        {
+            var candidate = CleanerCandidates.FirstOrDefault(c => c.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+            if (candidate is not null && !File.Exists(path))
+            {
+                candidate.PropertyChanged -= CleanerCandidate_PropertyChanged;
+                CleanerCandidates.Remove(candidate);
+            }
+        }
+        OnPropertyChanged(nameof(HasCleanerCandidates));
+        OnPropertyChanged(nameof(CleanerTotalText));
+        OnPropertyChanged(nameof(CleanerCandidatesText));
+        OnPropertyChanged(nameof(CleanerSelectedText));
+        RecycleCleanerSelectionCommand?.RaiseCanExecuteChanged();
+    }
+
+    private void OpenCleanerItem(CleanerCandidate? candidate)
+    {
+        if (candidate is null) return;
+        var confirmed = MessageDialog.Show(Owner, "Open file location",
+            "This opens File Explorer with the file selected. WTX PC CHECKER does not run or modify it.",
+            "Open location", "Cancel", warning: true);
+        if (!confirmed) return;
+        if (!WindowsIntegration.OpenFileLocation(candidate.Path, out var error))
+            MessageDialog.Show(Owner, "Location unavailable", error, "OK", null, warning: true);
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
@@ -2317,11 +2953,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _defenderCts?.Dispose();
         _securityCts?.Dispose();
         _updateCts?.Dispose();
+        _inspectCts?.Cancel();
+        _inspectCts?.Dispose();
         _updateService.Dispose();
         SystemParameters.StaticPropertyChanged -= SystemParameters_StaticPropertyChanged;
         foreach (var drive in Drives) drive.PropertyChanged -= DriveOnPropertyChanged;
     }
 }
+
 
 
 

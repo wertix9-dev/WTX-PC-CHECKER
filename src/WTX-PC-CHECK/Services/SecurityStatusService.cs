@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
@@ -493,7 +493,7 @@ public sealed class SecurityStatusService
             : SignatureInfo.NotChecked("No executable path could be resolved from this startup command.");
 
         var risk = RiskLevel.Info;
-        var explanation = "This entry is registered in a Windows startup location. Windows may currently have it disabled; WTX PC CHECK does not evaluate StartupApproved state. Review the command and publisher if you do not recognize it.";
+        var explanation = "This entry is registered in a Windows startup location. Windows may currently have it disabled; WTX PC CHECKER does not evaluate StartupApproved state. Review the command and publisher if you do not recognize it.";
         var normalized = FileRules.NormalizeName(name);
         var nameLooksExecutor = StartupNameTokens.Any(t => normalized.Contains(t, StringComparison.Ordinal));
 

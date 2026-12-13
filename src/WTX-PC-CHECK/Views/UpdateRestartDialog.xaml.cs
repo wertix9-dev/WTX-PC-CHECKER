@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 
 namespace WtxPcCheck.Views;
@@ -20,7 +20,7 @@ public partial class UpdateRestartDialog : Window
     public static bool Show(Window? owner, string version, string? notes, bool reduceMotion)
     {
         var dialog = new UpdateRestartDialog();
-        dialog.VersionText.Text = $"Version {version} · Made by WERTIX";
+        dialog.VersionText.Text = $"Version {version} · Made by WTX DEVELOPMENT";
         dialog.NotesText.Text = string.IsNullOrWhiteSpace(notes)
             ? "No release notes were provided by the update server."
             : notes.Length > 2000 ? notes[..2000] + "\n\n[Release notes truncated]" : notes;

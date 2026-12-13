@@ -1,4 +1,4 @@
-﻿name: Linux preview screenshot
+name: Linux preview screenshot
 
 on:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
             "$0" & app=$!
             wid=""
             for i in $(seq 1 40); do
-              candidates=$(xdotool search --onlyvisible --name "WTX PC CHECK" 2>/dev/null || true)
+              candidates=$(xdotool search --onlyvisible --name "WTX PC CHECKER" 2>/dev/null || true)
               for candidate in $candidates; do
                 eval "$(xdotool getwindowgeometry --shell "$candidate")"
                 if [ "${WIDTH:-0}" -gt 900 ]; then wid="$candidate"; break 2; fi

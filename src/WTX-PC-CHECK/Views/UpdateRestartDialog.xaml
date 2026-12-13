@@ -1,7 +1,7 @@
-﻿<Window x:Class="WtxPcCheck.Views.UpdateRestartDialog"
+<Window x:Class="WtxPcCheck.Views.UpdateRestartDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WTX PC CHECK update"
+        Title="WTX PC CHECKER update"
         Width="620" SizeToContent="Height" MaxHeight="640"
         WindowStyle="None" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
@@ -37,7 +37,7 @@
 
             <StackPanel Grid.Row="1">
                 <TextBlock Style="{StaticResource BodyText}" FontSize="13.5" Margin="0,0,0,12"
-                           Text="WTX PC CHECK needs to restart to replace the app file. The update was downloaded over HTTPS, its SHA-256 hash was checked, and its Authenticode publisher signature was verified against the configured certificate. If installation fails, the update helper restores the previous version." />
+                           Text="WTX PC CHECKER needs to restart to replace the app file. The update was downloaded over HTTPS, its SHA-256 hash was checked, and its Authenticode publisher signature was verified against the configured certificate. If installation fails, the update helper restores the previous version." />
                 <TextBlock Style="{StaticResource SmallText}" Margin="0,0,0,12"
                            Text="The app will close and reopen. It will not request administrator access. No scan data is included in an update request." />
                 <Border x:Name="NotesPanel" Style="{StaticResource InnerPanel}" Margin="0,0,0,4">

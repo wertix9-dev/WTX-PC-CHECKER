@@ -1,14 +1,14 @@
-﻿<Window x:Class="WtxPcCheck.Linux.Views.MessageDialog"
+<Window x:Class="WtxPcCheck.Linux.Views.MessageDialog"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WTX PC CHECK" Width="560" SizeToContent="Height" MaxHeight="620"
+        Title="WTX PC CHECKER" Width="560" SizeToContent="Height" MaxHeight="620"
         WindowStartupLocation="CenterOwner" CanResize="False"
         Background="#0F1418" Foreground="#EDF5F7">
   <Border Background="#131A1F" BorderBrush="#2A3742" BorderThickness="1" CornerRadius="10" Margin="12">
     <StackPanel Margin="24" Spacing="14">
       <StackPanel Orientation="Horizontal" Spacing="10">
         <TextBlock x:Name="IconText" Text="!" FontSize="25" Foreground="#2FD4C4" />
-        <TextBlock x:Name="TitleText" Text="WTX PC CHECK" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock x:Name="TitleText" Text="WTX PC CHECKER" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
       <ScrollViewer MaxHeight="420">
         <TextBlock x:Name="MessageText" Classes="muted" TextWrapping="Wrap" />

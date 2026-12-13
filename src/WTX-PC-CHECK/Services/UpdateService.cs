@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -31,7 +31,7 @@ public sealed class UpdateService : IDisposable
         {
             Timeout = Timeout.InfiniteTimeSpan
         };
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"WTX-PC-CHECK/{AppInfo.Version}");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"WTX-PC-CHECKER/{AppInfo.Version}");
         _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
 
@@ -85,7 +85,7 @@ public sealed class UpdateService : IDisposable
                 Succeeded = true,
                 UpdateAvailable = false,
                 Manifest = manifest,
-                Message = $"WTX PC CHECK {AppInfo.Version} is up to date. The update server lists version {manifest.Version}."
+                Message = $"WTX PC CHECKER {AppInfo.Version} is up to date. The update server lists version {manifest.Version}."
             };
         }
 
@@ -119,7 +119,7 @@ public sealed class UpdateService : IDisposable
         var stagingDirectory = Path.Combine(AppPaths.UpdateWorkDirectory, Guid.NewGuid().ToString("N"));
         var safeVersion = new string(manifest.Version.Where(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_').ToArray());
         if (string.IsNullOrWhiteSpace(safeVersion)) safeVersion = "update";
-        var stagedPath = Path.Combine(stagingDirectory, $"WTX-PC-CHECK-{safeVersion}.exe");
+        var stagedPath = Path.Combine(stagingDirectory, $"WTX-PC-CHECKER-{safeVersion}.exe");
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(20));

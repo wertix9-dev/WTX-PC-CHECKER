@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using WtxPcCheck.Models;
@@ -47,7 +47,7 @@ public partial class FindingDetailsWindow : Window
 
     private async void OpenLocation_Click(object? sender, RoutedEventArgs e)
     {
-        var confirmed = await MessageDialog.ShowAsync(this, "Open File Location", "This opens the parent folder in your file manager. WTX PC CHECK will not execute or open the file as an application.", "Open folder", "Cancel", true);
+        var confirmed = await MessageDialog.ShowAsync(this, "Open File Location", "This opens the parent folder in your file manager. WTX PC CHECKER will not execute or open the file as an application.", "Open folder", "Cancel", true);
         if (!confirmed) return;
         var (ok, error) = await LinuxDialogs.OpenLocationAsync(_finding.FullPath);
         if (!ok) await MessageDialog.ShowAsync(this, "Location unavailable", error, "OK", null, true);

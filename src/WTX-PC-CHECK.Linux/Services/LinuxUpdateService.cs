@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -94,7 +94,7 @@ public sealed class LinuxUpdateService : IDisposable
                 Succeeded = true,
                 UpdateAvailable = false,
                 Manifest = manifest,
-                Message = $"WTX PC CHECK {AppInfo.Version} is up to date. The update server lists version {manifest.Version}."
+                Message = $"WTX PC CHECKER {AppInfo.Version} is up to date. The update server lists version {manifest.Version}."
             };
         }
 
@@ -106,7 +106,7 @@ public sealed class LinuxUpdateService : IDisposable
                 UpdateAvailable = true,
                 Manifest = manifest,
                 Installable = false,
-                Message = $"Update {manifest.Version} is available. This installation is not an AppImage, so WTX PC CHECK will not replace package-manager or archive files. Update through your normal package manager or replace the archive manually."
+                Message = $"Update {manifest.Version} is available. This installation is not an AppImage, so WTX PC CHECKER will not replace package-manager or archive files. Update through your normal package manager or replace the archive manually."
             };
         }
 

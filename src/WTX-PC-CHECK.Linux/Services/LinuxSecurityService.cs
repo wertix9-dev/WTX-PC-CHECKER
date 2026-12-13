@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using WtxPcCheck.Models;
@@ -65,7 +65,7 @@ public sealed partial class LinuxSecurityService
             return new ClamAvScanResult
             {
                 State = ClamAvScanState.NotAvailable,
-                Summary = "ClamAV is not installed or was not found in PATH. WTX PC CHECK does not install it and no malware scan was started.",
+                Summary = "ClamAV is not installed or was not found in PATH. WTX PC CHECKER does not install it and no malware scan was started.",
                 StartedUtc = started,
                 CompletedUtc = DateTimeOffset.UtcNow
             };
@@ -110,7 +110,7 @@ public sealed partial class LinuxSecurityService
                 return new ClamAvScanResult
                 {
                     State = ClamAvScanState.ThreatsFound,
-                    Summary = $"ClamAV reported {findings.Count} infected file{(findings.Count == 1 ? "" : "s")} in the selected locations. The paths and signatures are listed in the findings. WTX PC CHECK did not remove or quarantine anything.",
+                    Summary = $"ClamAV reported {findings.Count} infected file{(findings.Count == 1 ? "" : "s")} in the selected locations. The paths and signatures are listed in the findings. WTX PC CHECKER did not remove or quarantine anything.",
                     ExitCode = result.ExitCode,
                     ScannedFiles = scannedFiles,
                     InfectedFiles = infectedFiles,
@@ -200,7 +200,7 @@ public sealed partial class LinuxSecurityService
                 if (result.StandardOutput.Contains("Status: inactive", StringComparison.OrdinalIgnoreCase))
                     return new LinuxFirewallStatus { Available = true, Active = false, Summary = "Firewall inactive", Detail = "Reported by ufw. No firewall changes were made." };
                 if (result.StandardError.Contains("permission", StringComparison.OrdinalIgnoreCase) || result.ExitCode != 0)
-                    return new LinuxFirewallStatus { Available = false, Summary = "Firewall status restricted", Detail = "ufw is installed but did not expose its status to this user. WTX PC CHECK does not run firewall commands with elevated privileges." };
+                    return new LinuxFirewallStatus { Available = false, Summary = "Firewall status restricted", Detail = "ufw is installed but did not expose its status to this user. WTX PC CHECKER does not run firewall commands with elevated privileges." };
             }
         }
 
@@ -237,7 +237,7 @@ public sealed partial class LinuxSecurityService
         {
             Available = false,
             Summary = "Firewall status unavailable",
-            Detail = "No supported read-only firewall status tool (ufw, firewalld) was accessible to this user. WTX PC CHECK did not request elevated privileges."
+            Detail = "No supported read-only firewall status tool (ufw, firewalld) was accessible to this user. WTX PC CHECKER did not request elevated privileges."
         };
     }
 
@@ -279,7 +279,7 @@ public sealed partial class LinuxSecurityService
                 Available = result.Started && !result.TimedOut,
                 Kind = "rpm-ostree",
                 Summary = result.Started && !result.TimedOut ? "Managed OS image" : "rpm-ostree status unavailable",
-                Detail = "Bazzite uses a managed OS image. WTX PC CHECK did not query remote updates and did not run rpm-ostree or modify the system. Use your normal Bazzite update flow."
+                Detail = "Bazzite uses a managed OS image. WTX PC CHECKER did not query remote updates and did not run rpm-ostree or modify the system. Use your normal Bazzite update flow."
             };
         }
 
@@ -288,7 +288,7 @@ public sealed partial class LinuxSecurityService
             Available = false,
             Kind = "unknown",
             Summary = "Update status is not available for this distribution",
-            Detail = "WTX PC CHECK does not run package-manager update commands automatically. Use the distribution's normal update tool."
+            Detail = "WTX PC CHECKER does not run package-manager update commands automatically. Use the distribution's normal update tool."
         };
     }
 
@@ -458,7 +458,7 @@ public sealed partial class LinuxSecurityService
             return new ClamAvStatus
             {
                 Available = false,
-                Detail = "ClamAV is not installed or not in PATH. WTX PC CHECK does not install it; game-specific scans remain available without it."
+                Detail = "ClamAV is not installed or not in PATH. WTX PC CHECKER does not install it; game-specific scans remain available without it."
             };
         }
         var result = await LinuxProcessRunner.RunAsync(executable, ["--version"], TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
@@ -468,7 +468,7 @@ public sealed partial class LinuxSecurityService
             Available = true,
             Executable = executable,
             Version = string.IsNullOrWhiteSpace(version) ? "Version unavailable" : version,
-            Detail = "ClamAV is installed. WTX PC CHECK can run a read-only local scan when you request it."
+            Detail = "ClamAV is installed. WTX PC CHECKER can run a read-only local scan when you request it."
         };
     }
 

@@ -1,8 +1,8 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:conv="using:Avalonia.Data.Converters"
         x:Class="WtxPcCheck.Linux.Views.MainWindow"
-        Title="WTX PC CHECK" Width="1200" Height="820" MinWidth="980" MinHeight="620"
+        Title="WTX PC CHECKER" Width="1200" Height="820" MinWidth="980" MinHeight="620"
         WindowStartupLocation="CenterScreen"
         Icon="avares://WTX-PC-CHECK/Assets/AppIcon.ico"
         Background="#0F1418" Foreground="#EDF5F7">
@@ -14,7 +14,7 @@
             <TextBlock Text="✓" FontSize="17" Foreground="#2FD4C4" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="WTX PC CHECK" FontSize="14" FontWeight="SemiBold" />
+            <TextBlock Text="WTX PC CHECKER" FontSize="14" FontWeight="SemiBold" />
             <TextBlock Text="Made by WERTIX" Classes="small" />
           </StackPanel>
         </StackPanel>
@@ -45,7 +45,7 @@
             <Border Height="1" Background="#222E37" Margin="0,0,0,10" />
             <StackPanel Orientation="Horizontal" Spacing="7">
               <TextBlock Text="✓" Foreground="#2FD4C4" />
-              <TextBlock Text="WTX PC CHECK" FontWeight="SemiBold" FontSize="12" />
+              <TextBlock Text="WTX PC CHECKER" FontWeight="SemiBold" FontSize="12" />
             </StackPanel>
             <TextBlock Text="Made by WERTIX" Classes="small" />
             <TextBlock Text="{Binding VersionText}" Classes="small" />
@@ -133,7 +133,7 @@
                 <Border Classes="card">
                   <Expander Header="What gets scanned?">
                     <StackPanel Spacing="6">
-                      <TextBlock Classes="muted" TextWrapping="Wrap" Text="WTX PC CHECK inspects only selected Linux locations, including hidden files where permissions allow. Roblox and .lua files are reviewed separately from Minecraft .jar/mod archives. Files are never executed, JARs are never extracted to disk, and process memory is never inspected." />
+                      <TextBlock Classes="muted" TextWrapping="Wrap" Text="WTX PC CHECKER inspects only selected Linux locations, including hidden files where permissions allow. Roblox and .lua files are reviewed separately from Minecraft .jar/mod archives. Files are never executed, JARs are never extracted to disk, and process memory is never inspected." />
                       <TextBlock Classes="muted" Text="- Roblox executable/library indicators, locations, names, and static Lua text." />
                       <TextBlock Classes="muted" Text="- Minecraft JAR metadata, entry names, mod metadata, and known cheat-client indicators." />
                       <TextBlock Classes="muted" Text="- Linux firewall, update status, XDG/systemd startup entries, and running process metadata." />
@@ -180,7 +180,7 @@
               </StackPanel>
             </Grid>
 
-            <TextBlock Text="WTX PC CHECK · Made by WERTIX · Scans stay on this PC · Results are discarded when closed." Classes="small" HorizontalAlignment="Center" TextAlignment="Center" />
+            <TextBlock Text="WTX PC CHECKER · Made by WERTIX · Scans stay on this PC · Results are discarded when closed." Classes="small" HorizontalAlignment="Center" TextAlignment="Center" />
           </StackPanel>
 
 
@@ -439,7 +439,7 @@
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Text="WTX PC CHECK does not run, modify, delete, move, or quarantine files." Classes="small" />
+                <TextBlock Text="WTX PC CHECKER does not run, modify, delete, move, or quarantine files." Classes="small" />
               </StackPanel>
             </Border>
 
@@ -491,7 +491,7 @@
                   </StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding WindowsEquivalentText}" Classes="small" TextWrapping="Wrap" />
-                <TextBlock Text="No root access is requested. WTX PC CHECK does not install packages, change firewall rules, run system updates, stop processes, or inspect process memory." Classes="small" TextWrapping="Wrap" />
+                <TextBlock Text="No root access is requested. WTX PC CHECKER does not install packages, change firewall rules, run system updates, stop processes, or inspect process memory." Classes="small" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
 
@@ -564,7 +564,7 @@
                 <CheckBox IsChecked="{Binding AutomaticUpdates, Mode=TwoWay}">
                   <StackPanel Spacing="2">
                     <TextBlock Text="Automatic updates" FontWeight="SemiBold" />
-                    <TextBlock Text="Check on startup and at the selected interval. Verified AppImage updates are downloaded automatically; WTX PC CHECK asks before restarting." Classes="small" TextWrapping="Wrap" />
+                    <TextBlock Text="Check on startup and at the selected interval. Verified AppImage updates are downloaded automatically; WTX PC CHECKER asks before restarting." Classes="small" TextWrapping="Wrap" />
                   </StackPanel>
                 </CheckBox>
                 <StackPanel Orientation="Horizontal" Spacing="7">
@@ -612,7 +612,7 @@
             <Border Classes="card">
               <StackPanel Spacing="7">
                 <TextBlock Text="Local preferences and privacy" Classes="h2" />
-                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Only automatic-update choices, interval, reduced-motion choice, and last update-check time are stored. File names, paths, hashes, findings, and reports are never saved by WTX PC CHECK." />
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Only automatic-update choices, interval, reduced-motion choice, and last update-check time are stored. File names, paths, hashes, findings, and reports are never saved by WTX PC CHECKER." />
                 <TextBlock Text="{Binding SettingsPathDisplay}" FontFamily="monospace" FontSize="10.5" TextWrapping="Wrap" />
                 <TextBlock Text="No telemetry, analytics, cloud hash lookup, or scan history." Classes="small" />
                 <Button Content="Close current results" Classes="ghost" Command="{Binding CloseResultsCommand}" HorizontalAlignment="Left" />
@@ -632,7 +632,7 @@
                   <TextBlock Text="✓" FontSize="34" Foreground="#2FD4C4" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                  <TextBlock Text="WTX PC CHECK" FontSize="29" FontWeight="SemiBold" Foreground="#2FD4C4" />
+                  <TextBlock Text="WTX PC CHECKER" FontSize="29" FontWeight="SemiBold" Foreground="#2FD4C4" />
                   <TextBlock Text="Made by WERTIX" FontSize="16" FontWeight="SemiBold" />
                   <TextBlock Text="{Binding VersionText}" Classes="small" />
                   <TextBlock Text="Defensive local PC check for Linux x64. Windows 10 22H2 and Windows 11 remain available as the original WTX-PC-CHECK.exe build." Classes="small" TextWrapping="Wrap" />
@@ -644,7 +644,7 @@
               <Border Classes="card" Grid.Column="0">
                 <StackPanel Spacing="5">
                   <TextBlock Text="Purpose and privacy" Classes="h2" />
-                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="WTX PC CHECK helps reviewers look for potential Roblox executors, Minecraft cheat clients, and signs of malware, including trojans, in selected local locations. It supports a safer, fairer gaming community." />
+                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="WTX PC CHECKER helps reviewers look for potential Roblox executors, Minecraft cheat clients, and signs of malware, including trojans, in selected local locations. It supports a safer, fairer gaming community." />
                   <TextBlock Classes="muted" TextWrapping="Wrap" Text="Files, names, paths, hashes, contents, and results are never uploaded by the app. Results exist in memory until closed or the app exits. No telemetry, analytics, crash reports, cloud analysis, or scan history." />
                   <TextBlock Classes="muted" TextWrapping="Wrap" Text="Only update preferences and the last update-check time are stored locally. The Linux updater contacts a configured HTTPS source only when enabled and never sends scan data." />
                 </StackPanel>
@@ -662,7 +662,7 @@
               <StackPanel Spacing="5">
                 <TextBlock Text="Detection limits" Classes="h2" />
                 <TextBlock Classes="muted" TextWrapping="Wrap" Text="Name, folder, signature, hash, and JAR metadata matches are explainable indicators, not proof. Executors and cheat clients can be renamed, obfuscated, packed, or missed. ClamAV results are Microsoft-independent local signature results and may be false positives. Linux ELF publisher signatures are not verified by this build. Files locked by permissions, sandboxes, or other users may not be readable. A clean result never guarantees a clean PC." />
-                <TextBlock Classes="muted" TextWrapping="Wrap" Text="WTX PC CHECK does not execute, modify, delete, move, or quarantine files. It does not inspect process memory, inject code, stop processes, install packages, change firewall rules, or run system updates." />
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="WTX PC CHECKER does not execute, modify, delete, move, or quarantine files. It does not inspect process memory, inject code, stop processes, install packages, change firewall rules, or run system updates." />
               </StackPanel>
             </Border>
             <Border Classes="card">
@@ -673,7 +673,7 @@
                 <Button Content="Open app location" Classes="ghost" Command="{Binding OpenAppImageFolderCommand}" HorizontalAlignment="Left" />
               </StackPanel>
             </Border>
-            <TextBlock Text="WTX PC CHECK · Made by WERTIX · No telemetry · No scan history · For defensive review only." Classes="small" HorizontalAlignment="Center" TextAlignment="Center" />
+            <TextBlock Text="WTX PC CHECKER · Made by WERTIX · No telemetry · No scan history · For defensive review only." Classes="small" HorizontalAlignment="Center" TextAlignment="Center" />
           </StackPanel>
           </Grid>
         </ScrollViewer>

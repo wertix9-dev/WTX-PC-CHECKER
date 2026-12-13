@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 using WtxPcCheck.Models;
 using WtxPcCheck.Services;
@@ -22,7 +22,7 @@ public partial class App : Application
             try
             {
                 MessageDialog.Show(MainWindow, "Unexpected error",
-                    "WTX PC CHECK encountered an unexpected error. No scan data was saved, and no file was changed. The app will close.",
+                    "WTX PC CHECKER encountered an unexpected error. No scan data was saved, and no file was changed. The app will close.",
                     "Close", null, warning: true);
             }
             catch
@@ -71,7 +71,7 @@ public partial class App : Application
                 }
                 else if (initialUpdate.Succeeded)
                 {
-                    splash.SetStatus("WTX PC CHECK is up to date.", "Opening the local dashboard.");
+                    splash.SetStatus("WTX PC CHECKER is up to date.", "Opening the local dashboard.");
                 }
                 else
                 {

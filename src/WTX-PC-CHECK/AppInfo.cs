@@ -1,15 +1,19 @@
-﻿using System.Reflection;
+using System.Reflection;
 
 namespace WtxPcCheck;
 
 public static class AppInfo
 {
-    public const string ProductName = "WTX PC CHECK";
-    public const string Publisher = "WERTIX";
+    public const string ProductName = "WTX PC CHECKER";
+    public const string Publisher = "WTX DEVELOPMENT";
     public const string Tagline = "Defensive PC check";
+    public const string BrandLine = "Made by WTX DEVELOPMENT";
+    public const string DiscordInvite = "https://discord.gg/WPZXbbPV8Q";
+    public const string PurchaseChannel = "#buy-here";
+    public const string WebsiteStatus = "In Development";
     public const string UpdateManifestUrl = "https://updates.example.invalid/wtx-pc-check/update-manifest.json";
     public const string UpdateSignerThumbprint = "REPLACE_WITH_64_HEX_CHARACTER_SHA256_CERTIFICATE_THUMBPRINT";
-    public const string UpdatePublisherName = "WERTIX";
+    public const string UpdatePublisherName = "WTX DEVELOPMENT";
 
     public static string Version
     {

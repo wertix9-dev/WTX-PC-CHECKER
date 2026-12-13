@@ -68,11 +68,11 @@ public sealed class RiskToBrushConverter : IValueConverter
 
 public sealed class ToneToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush Positive = new(Color.FromRgb(0xA6, 0xE2, 0x2E));
-    private static readonly SolidColorBrush Warning = new(Color.FromRgb(0xE8, 0xB0, 0x4B));
-    private static readonly SolidColorBrush Danger = new(Color.FromRgb(0xF0, 0x6A, 0x6A));
-    private static readonly SolidColorBrush Active = new(Color.FromRgb(0x2F, 0xD4, 0xC4));
-    private static readonly SolidColorBrush Neutral = new(Color.FromRgb(0x7F, 0x91, 0x99));
+    private static readonly SolidColorBrush Positive = new(Color.FromRgb(0xE8, 0xE8, 0xED));
+    private static readonly SolidColorBrush Warning = new(Color.FromRgb(0xE0, 0xB8, 0x6A));
+    private static readonly SolidColorBrush Danger = new(Color.FromRgb(0xE0, 0x6A, 0x6A));
+    private static readonly SolidColorBrush Active = new(Color.FromRgb(0xF5, 0xF5, 0xF7));
+    private static readonly SolidColorBrush Neutral = new(Color.FromRgb(0x9A, 0x9A, 0xA0));
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {

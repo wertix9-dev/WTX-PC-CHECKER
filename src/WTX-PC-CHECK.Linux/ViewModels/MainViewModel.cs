@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -547,12 +547,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string PcStatusDetail => ScanState switch
     {
         LinuxScanState.Running when IsPaused => "The scan is paused. Resume to continue. Counts stop advancing while paused.",
-        LinuxScanState.Running => "WTX PC CHECK is checking the selected Linux locations. Counts come from the running scan.",
+        LinuxScanState.Running => "WTX PC CHECKER is checking the selected Linux locations. Counts come from the running scan.",
         LinuxScanState.Completed when Findings.Count > 0 => $"{Findings.Count} review item{(Findings.Count == 1 ? "" : "s")} found. Indicators are not proof of malware, and a clean result is not guaranteed.",
         LinuxScanState.Completed => "No review indicators were flagged in accessible locations. This does not guarantee that the PC is clean.",
         LinuxScanState.Cancelled => "The scan was stopped before it finished. Results are partial.",
         LinuxScanState.Failed => "The scan stopped before completion. No conclusion about this PC can be drawn.",
-        _ => "Select a profile and locations, then start a scan. WTX PC CHECK never guarantees a clean PC."
+        _ => "Select a profile and locations, then start a scan. WTX PC CHECKER never guarantees a clean PC."
     };
     public string PcStatusTone => ScanState switch
     {
@@ -804,7 +804,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private async void OpenFindingLocation(ScanFinding? finding)
     {
         if (finding is null) return;
-        var confirmed = await LinuxDialogs.ShowMessageAsync("Open File Location", "This opens the parent folder in your file manager. WTX PC CHECK will not execute or open the file as an application.", "Open folder", "Cancel", true);
+        var confirmed = await LinuxDialogs.ShowMessageAsync("Open File Location", "This opens the parent folder in your file manager. WTX PC CHECKER will not execute or open the file as an application.", "Open folder", "Cancel", true);
         if (!confirmed) return;
         var (ok, error) = await LinuxDialogs.OpenLocationAsync(finding.FullPath);
         if (!ok) await LinuxDialogs.ShowMessageAsync("Location unavailable", error, "OK", null, true);
@@ -816,7 +816,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             await LinuxDialogs.ShowMessageAsync("No executable path", "Linux did not expose an executable path for this process, usually because it is protected or has exited.", "OK", null);
             return;
         }
-        var confirmed = await LinuxDialogs.ShowMessageAsync("Open File Location", "This opens the executable's parent folder in your file manager. WTX PC CHECK will not run or modify the process.", "Open folder", "Cancel", true);
+        var confirmed = await LinuxDialogs.ShowMessageAsync("Open File Location", "This opens the executable's parent folder in your file manager. WTX PC CHECKER will not run or modify the process.", "Open folder", "Cancel", true);
         if (!confirmed) return;
         var (ok, error) = await LinuxDialogs.OpenLocationAsync(process.ExecutablePath);
         if (!ok) await LinuxDialogs.ShowMessageAsync("Location unavailable", error, "OK", null, true);
@@ -906,7 +906,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (IsBusy) return;
         if (!ClamAv.Available)
         {
-            await LinuxDialogs.ShowMessageAsync("ClamAV not available", "ClamAV is not installed or not in PATH. WTX PC CHECK does not install it. Install ClamAV with your normal package manager if you want a local malware scan.", "OK", null, true);
+            await LinuxDialogs.ShowMessageAsync("ClamAV not available", "ClamAV is not installed or not in PATH. WTX PC CHECKER does not install it. Install ClamAV with your normal package manager if you want a local malware scan.", "OK", null, true);
             return;
         }
         var roots = SelectedRoots;
@@ -961,9 +961,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 FileName = Path.GetFileName(detection.Path),
                 FullPath = detection.Path,
                 FileType = FileRules.FileTypeLabel(detection.Path),
-                Explanation = "ClamAV reported a malware detection for this file. WTX PC CHECK did not create the detection, execute the file, or remove or quarantine it. Review ClamAV's own result and the file source.",
+                Explanation = "ClamAV reported a malware detection for this file. WTX PC CHECKER did not create the detection, execute the file, or remove or quarantine it. Review ClamAV's own result and the file source.",
                 DetectionMethod = "ClamAV local signature scan, read-only.",
-                Limitations = "ClamAV signatures and database freshness affect results. A detection is not a guarantee that the file is malicious and may be a false positive. WTX PC CHECK did not update ClamAV signatures.",
+                Limitations = "ClamAV signatures and database freshness affect results. A detection is not a guarantee that the file is malicious and may be a false positive. WTX PC CHECKER did not update ClamAV signatures.",
                 Category = FindingCategory.SecurityObservation,
                 Classification = FindingClassification.MalwareDetectedByLocalScanner,
                 Confidence = ConfidenceLevel.Medium,
@@ -980,7 +980,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
         HasScanOutcome = true;
         LastScanText = $"ClamAV detection record | {AppFormat.Date(DateTime.Now)}";
-        ScanSummaryText = $"{result.Findings.Count} ClamAV detection{(result.Findings.Count == 1 ? "" : "s")} added to the findings. WTX PC CHECK did not remove or quarantine anything.";
+        ScanSummaryText = $"{result.Findings.Count} ClamAV detection{(result.Findings.Count == 1 ? "" : "s")} added to the findings. WTX PC CHECKER did not remove or quarantine anything.";
         ApplyFilter();
         RaiseFindingCounts();
     }

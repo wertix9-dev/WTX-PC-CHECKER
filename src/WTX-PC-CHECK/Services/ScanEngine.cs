@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using WtxPcCheck.Models;
@@ -246,8 +246,9 @@ public sealed class ScanEngine
             proxyHit = true;
         }
 
+        var deepCandidate = isPe && request.DeepRobloxScan && FileRules.IsInRobloxVersionsFolder(path) && !nameMatch && !folderMatch && !proxyHit;
         SignatureInfo? signature = null;
-        var needsSignature = isPe && (nameMatch || folderMatch || proxyHit);
+        var needsSignature = isPe && (nameMatch || folderMatch || proxyHit || deepCandidate);
         if (needsSignature)
         {
             signature = SignatureService.Verify(path);
@@ -268,6 +269,17 @@ public sealed class ScanEngine
                 // A validly signed file with a proxy-like name is weak evidence; do not create a finding for it alone.
                 proxyHit = false;
             }
+        }
+
+        var deepHit = false;
+        if (deepCandidate && signature?.Status is SignatureStatus.Unsigned or SignatureStatus.Invalid or SignatureStatus.Error)
+        {
+            evidence.Add("Deep Roblox scan: an executable or library inside a Roblox version folder does not have a valid signature.");
+            risk = RiskLevel.Low;
+            matchedRule = "Deep Roblox: unsigned component";
+            category = FindingCategory.ExecutorIndicator;
+            deepHit = true;
+            limitations.Add("Unsigned components can be legitimate, but unexpected libraries in a Roblox version folder are worth reviewing. The file was not loaded or executed.");
         }
 
         var hash = (string?)null;
@@ -312,10 +324,12 @@ public sealed class ScanEngine
 
         if (cloudOnly) limitations.Add("The file is a cloud-only placeholder; its content was not downloaded.");
         if (reparseFile) limitations.Add("The file is a reparse point (link). Linked content outside the selected scan scope was not read.");
-        limitations.Add("Name, folder, and script-text matches are indicators, not proof. WTX PC CHECK did not execute or modify the file.");
+        limitations.Add("Name, folder, and script-text matches are indicators, not proof. WTX PC CHECKER did not execute or modify the file.");
 
         var typeLabel = FileRules.FileTypeLabel(path);
         var explanation = BuildExplanation(isPe, isLua, category, proxyHit);
+        if (deepHit)
+            explanation = "Deep Roblox scan found an unsigned executable or library inside a Roblox version folder. This is a review indicator, not proof of cheating or malware. Verify the component and its source before acting.";
         var detection = isLua
             ? "Local static inspection of file metadata" +
               (luaTokens.Count > 0 ? ", a limited text search of the script, and " : " and ") +
@@ -488,7 +502,7 @@ public sealed class ScanEngine
 
         limitations.Add("The inspection does not prove that an archive is safe or unsafe. Obfuscation, encrypted entries, and behavior only visible at runtime can hide intent.");
         if (result.HasJavaSignatureEntries)
-            limitations.Add("Java signature metadata is reported as present only; WTX PC CHECK does not verify Java signing chains.");
+            limitations.Add("Java signature metadata is reported as present only; WTX PC CHECKER does not verify Java signing chains.");
 
         var finding = new ScanFinding
         {
@@ -567,6 +581,7 @@ public sealed class ScanEngine
         });
     }
 }
+
 
 
 

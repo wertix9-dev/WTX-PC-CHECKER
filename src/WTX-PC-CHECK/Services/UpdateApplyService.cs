@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using WtxPcCheck.Models;
@@ -43,7 +43,7 @@ public sealed class UpdateApplyService
 
             var target = AppPaths.ExecutablePath;
             if (Path.GetFileName(target).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
-                return (false, "The app is running through the .NET host rather than WTX-PC-CHECK.exe. A self-update was not attempted.");
+                return (false, "The app is running through the .NET host rather than WTX-PC-CHECKER.exe. A self-update was not attempted.");
             if (!Path.GetFullPath(stagedPath).StartsWith(
                     Path.GetFullPath(AppPaths.UpdateWorkDirectory), StringComparison.OrdinalIgnoreCase))
                 return (false, "The staged update is not in the expected temporary location. Nothing was installed.");
@@ -137,7 +137,7 @@ public sealed class UpdateApplyService
         if (state is null) return null;
         return state.Status switch
         {
-            "success" => $"WTX PC CHECK {state.Version} was installed successfully.",
+            "success" => $"WTX PC CHECKER {state.Version} was installed successfully.",
             "rolled-back" => $"An update to version {state.Version} could not be installed. The previous version was restored and remains usable.",
             "applying" => "A previous update attempt did not finish. The current version is still available. Run the update check again if needed.",
             _ => null

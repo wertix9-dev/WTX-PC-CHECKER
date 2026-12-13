@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
@@ -157,7 +157,7 @@ public static partial class MinecraftJarAnalyzer
                 evidence.Add("The archive contains a manifest but no recognizable Minecraft mod metadata.");
 
             if (hasJavaSignature)
-                evidence.Add("The archive contains Java signature entries (.SF/.RSA/.DSA). WTX PC CHECK does not cryptographically verify Java signatures.");
+                evidence.Add("The archive contains Java signature entries (.SF/.RSA/.DSA). WTX PC CHECKER does not cryptographically verify Java signatures.");
 
             return new JarAnalysisResult
             {

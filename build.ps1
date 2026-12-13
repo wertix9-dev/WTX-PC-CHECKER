@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Dotnet = "dotnet",
     [switch]$SelfTest
 )
@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Push-Location $root
 try {
-    Write-Host "WTX PC CHECK build" -ForegroundColor Cyan
+    Write-Host "WTX PC CHECKER (Premium) build - Made by WTX DEVELOPMENT" -ForegroundColor Cyan
     Write-Host "Using .NET host: $Dotnet"
     try {
         $versionText = (& $Dotnet --version 2>&1 | Out-String).Trim()
@@ -23,7 +23,7 @@ try {
 
     $publishDirectory = Join-Path $root "publish"
     New-Item -ItemType Directory -Force -Path $publishDirectory | Out-Null
-    $target = Join-Path $publishDirectory "WTX-PC-CHECK.exe"
+    $target = Join-Path $publishDirectory "WTX-PC-CHECKER.exe"
     if (Test-Path $target) { Remove-Item -LiteralPath $target -Force }
 
     & $Dotnet publish (Join-Path $root "src\WTX-PC-CHECK\WTX-PC-CHECK.csproj") `

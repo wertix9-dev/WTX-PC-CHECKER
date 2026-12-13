@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO.Compression;
 using System.IO;
 using System.Security.Cryptography;
@@ -35,7 +35,7 @@ public static class SelfTest
             {
                 ManifestUrl = "https://updates.wertix.test/manifest.json",
                 SignerThumbprint = new string('A', 64),
-                PublisherName = "WERTIX"
+                PublisherName = "WTX DEVELOPMENT"
             };
             Assert(configured.IsConfigured, "test configuration validates");
 
@@ -43,7 +43,7 @@ public static class SelfTest
             {
                 ManifestUrl = "http://updates.wertix.test/manifest.json",
                 SignerThumbprint = new string('A', 64),
-                PublisherName = "WERTIX"
+                PublisherName = "WTX DEVELOPMENT"
             };
             Assert(!insecure.IsConfigured, "HTTP update URL is rejected");
         });
@@ -221,7 +221,7 @@ public static class SelfTest
             try
             {
                 Directory.CreateDirectory(directory);
-                var staged = Path.Combine(directory, "WTX-PC-CHECK-test.exe");
+                var staged = Path.Combine(directory, "WTX-PC-CHECKER-test.exe");
                 File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), staged, true);
                 var hash = HashService.TryComputeSha256(staged, new FileInfo(staged).Length, CancellationToken.None);
                 Assert(hash.Success, "staged hash");

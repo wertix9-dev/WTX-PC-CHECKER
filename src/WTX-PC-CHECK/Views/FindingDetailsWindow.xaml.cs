@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using WtxPcCheck.Models;
 using WtxPcCheck.Services;
@@ -65,7 +65,7 @@ public partial class FindingDetailsWindow : Window
     private void OpenLocation_Click(object sender, RoutedEventArgs e)
     {
         var confirmed = MessageDialog.Show(Owner, "Open File Location",
-            "This opens File Explorer with the item selected. WTX PC CHECK will not run, change, delete, or quarantine the file. Files can still be dangerous if you choose to open them yourself.",
+            "This opens File Explorer with the item selected. WTX PC CHECKER will not run, change, delete, or quarantine the file. Files can still be dangerous if you choose to open them yourself.",
             "Open File Location", "Cancel", warning: true);
         if (!confirmed) return;
         if (!WindowsIntegration.OpenFileLocation(_finding.FullPath, out var error))

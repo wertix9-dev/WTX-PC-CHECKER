@@ -1,16 +1,16 @@
-﻿# WTX PC CHECK for Linux
+# WTX PC CHECKER for Linux
 
-**Made by WERTIX**
+**Made by WTX DEVELOPMENT**
 
 ![Linux dashboard preview](docs/previews/linux-dashboard.png)
 
 ![Linux scan page preview](docs/previews/linux-scan.png)
 
-WTX PC CHECK is a local, defensive PC checker for Linux x64. It keeps the existing Roblox and Minecraft scan categories and adds Linux-native, read-only security checks. The Windows build remains available as `WTX-PC-CHECK.exe`.
+WTX PC CHECKER is a local, defensive PC checker for Linux x64. It keeps the existing Roblox and Minecraft scan categories and adds Linux-native, read-only security checks. The Windows build is now a single Premium edition at version 1.3.0 (`WTX-PC-CHECKER.exe`). The Linux packages listed below are the existing 1.2.0 build from the shared scanner core; rebuild them with the Linux CI workflow to pick up the latest shared changes and branding.
 
 ## Download and run
 
-Actual Linux packages built for this release. Downloads: https://github.com/wertix9-dev/WTX-ROBLOX-PC-CHECKER/releases/tag/v1.2.0
+Actual Linux packages built for this release. Downloads: https://github.com/wertix9-dev/WTX-PC-CHECKER/releases
 
 | Package | Path | SHA-256 |
 |---|---|---|
@@ -72,13 +72,13 @@ Do not use `rpm-ostree` layering on Bazzite. Use the AppImage or archive.
 - Linux ELF publisher signatures are not verified in this build. Signature results clearly state that limitation instead of pretending Windows Authenticode was checked.
 - The process snapshot reads `/proc` names and executable links only. It never reads process memory. The list is capped at 120 entries.
 - Startup entries come from XDG autostart and user systemd units. System services, scheduled tasks, and protected locations are not claimed.
-- Firewall status uses read-only `ufw`/`firewalld`/systemd checks when accessible. Update status uses a read-only APT simulation on Debian-family systems and `rpm-ostree status` on Bazzite-like systems; WTX PC CHECK never installs, updates, or changes packages.
+- Firewall status uses read-only `ufw`/`firewalld`/systemd checks when accessible. Update status uses a read-only APT simulation on Debian-family systems and `rpm-ostree status` on Bazzite-like systems; WTX PC CHECKER never installs, updates, or changes packages.
 - No root access is requested. Anything unavailable to the current user is reported as restricted or unavailable.
 
 ## ClamAV
 
 - If `clamscan` or `clamdscan` is already installed, the Linux app offers a read-only ClamAV scan of the selected locations.
-- WTX PC CHECK does not install ClamAV, update its database, or make ClamAV a requirement for game-specific scans.
+- WTX PC CHECKER does not install ClamAV, update its database, or make ClamAV a requirement for game-specific scans.
 - ClamAV detections are reported with the actual path and signature, classified as **Malware Detected by Local Scanner**. They are not invented or treated as proof beyond ClamAV's own result.
 - If ClamAV is not installed, the app explains the limitation. It does not substitute Windows Defender results.
 
@@ -102,9 +102,9 @@ Do not use `rpm-ostree` layering on Bazzite. Use the AppImage or archive.
 - Files hidden by sandboxing, permissions, mounts, or kernel restrictions may not be readable.
 - Linux process publisher signatures and ELF signatures are not checked. Windows Authenticode is unavailable on Linux.
 - ClamAV is optional, and its signature database is owned by ClamAV.
-- Bazzite is image-based; WTX PC CHECK does not provide or query rpm-ostree updates and does not layer packages.
+- Bazzite is image-based; WTX PC CHECKER does not provide or query rpm-ostree updates and does not layer packages.
 - AppImage requires FUSE 2 for direct execution unless extract-and-run mode is used.
-- The Linux app currently uses Avalonia for the Linux presentation layer. The Windows WPF interface is preserved to keep the tested Windows behavior and `WTX-PC-CHECK.exe` unchanged. The scanner core, models, JAR analysis, indicator database, and privacy behavior are shared.
+- The Linux app currently uses Avalonia for the Linux presentation layer. The Windows WPF interface is preserved to keep the tested Windows behavior and the Windows build unchanged. The scanner core, models, JAR analysis, indicator database, and privacy behavior are shared.
 
 ## Build Linux packages
 

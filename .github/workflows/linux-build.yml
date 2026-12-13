@@ -1,4 +1,4 @@
-﻿name: Linux packages
+name: Linux packages
 
 on:
   workflow_dispatch:
@@ -65,7 +65,7 @@ jobs:
           cp packaging/linux/wtx-pc-check.png "$TAR_ROOT/"
           cp packaging/linux/AppRun "$TAR_ROOT/AppRun"
           cat > "$TAR_ROOT/README-Linux.txt" <<'EOF'
-          WTX PC CHECK 1.2.0 - Linux x64 portable archive
+          WTX PC CHECKER 1.2.0 - Linux x64 portable archive
           Made by WERTIX
 
           Run:
@@ -102,7 +102,7 @@ jobs:
           Architecture: amd64
           Maintainer: WERTIX
           Depends: libc6, libx11-6, libice6, libsm6, libfontconfig1, libfreetype6, libharfbuzz0b, libxcb1, libxkbcommon0, libxrandr2, libxi6, libgl1
-          Description: WTX PC CHECK defensive local PC checker
+          Description: WTX PC CHECKER defensive local PC checker
            Local Roblox executor, Minecraft cheat-client, Lua, JAR, and Linux security checks.
            Scans are read-only and results are never uploaded. No root access is required.
           EOF

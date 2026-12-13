@@ -15,6 +15,8 @@ public sealed class ScanRequest
     public bool ScanMinecraftJars { get; init; } = true;
     public bool DetectMinecraftCheatIndicators { get; init; } = true;
     public bool ReviewMinecraftJars { get; init; } = true;
+    public bool DeepRobloxScan { get; init; }
+    public int MaxParallelism { get; init; } = 1;
     public int MaxFindings { get; init; } = 1000;
     public int MaxMinecraftReviewFindings { get; init; } = 300;
     public long MaxArchiveBytes { get; init; } = 100L * 1024 * 1024;
@@ -79,3 +81,4 @@ public sealed class ScanOutcome
     public int KnownCheatCount => Findings.Count(f => f.Classification == FindingClassification.KnownCheatClient);
     public int MinecraftReviewCount => Findings.Count(f => f.Category == FindingCategory.MinecraftReview);
 }
+

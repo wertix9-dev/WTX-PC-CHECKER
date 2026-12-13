@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.Json;
 using System.IO;
 using WtxPcCheck.Models;
@@ -125,7 +125,7 @@ public sealed class DefenderScanService
             return new DefenderScanResult
             {
                 State = DefenderScanState.Cancelled,
-                Summary = $"The Windows Defender scan was cancelled after {AppFormat.Duration(stopwatch.Elapsed)}. Its result is incomplete. Files scanned before cancellation are not listed in WTX PC CHECK.",
+                Summary = $"The Windows Defender scan was cancelled after {AppFormat.Duration(stopwatch.Elapsed)}. Its result is incomplete. Files scanned before cancellation are not listed in WTX PC CHECKER.",
                 StartedUtc = started,
                 CompletedUtc = ended
             };
@@ -152,7 +152,7 @@ public sealed class DefenderScanService
                           (detections.Count > 0
                               ? $"Windows Security recorded {detections.Count} detection resource{(detections.Count == 1 ? "" : "s")}; they are listed as separate findings."
                               : "Defender detection details could not be read. Open Windows Security to review the result.") +
-                          " WTX PC CHECK did not change, remove, or quarantine any file.",
+                          " WTX PC CHECKER did not change, remove, or quarantine any file.",
                 StartedUtc = started,
                 CompletedUtc = ended,
                 ExitCode = 2,

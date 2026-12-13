@@ -34,6 +34,13 @@ public enum FindingCategory
     SecurityObservation
 }
 
+public enum FindingReviewState
+{
+    NeedsReview,
+    Expected,
+    NotRelevant
+}
+
 public sealed class ScanFinding
 {
     public required string FileName { get; init; }
@@ -56,6 +63,22 @@ public sealed class ScanFinding
     public bool IsScriptFile { get; init; }
     public bool IsCloudOnly { get; init; }
     public bool IsArchive { get; init; }
+    public FindingReviewState ReviewState { get; set; } = FindingReviewState.NeedsReview;
+    public string ReviewNote { get; set; } = string.Empty;
+
+    public string ReviewLabel => ReviewState switch
+    {
+        FindingReviewState.Expected => "Expected",
+        FindingReviewState.NotRelevant => "Not relevant",
+        _ => "Needs review"
+    };
+
+    public string ReviewTone => ReviewState switch
+    {
+        FindingReviewState.Expected => "Positive",
+        FindingReviewState.NotRelevant => "Neutral",
+        _ => "Warning"
+    };
 
     public string RiskLabel => Risk switch
     {

@@ -8,6 +8,7 @@ public partial class SplashWindow : Window
     private bool _reduceMotion;
     private Storyboard? _outerStoryboard;
     private Storyboard? _innerStoryboard;
+    private Storyboard? _pulseStoryboard;
 
     public SplashWindow(bool reduceMotion)
     {
@@ -29,8 +30,10 @@ public partial class SplashWindow : Window
         {
             _outerStoryboard?.Stop(this);
             _innerStoryboard?.Stop(this);
+            _pulseStoryboard?.Stop(this);
             RingRotate.Angle = 0;
             InnerRingRotate.Angle = 120;
+            PulseTransform.X = 73;
         }
         else if (IsLoaded)
         {
@@ -67,12 +70,24 @@ public partial class SplashWindow : Window
         _innerStoryboard = new Storyboard();
         _innerStoryboard.Children.Add(inner);
         _innerStoryboard.Begin(this, true);
+
+        var pulse = new DoubleAnimation(-74, 220, TimeSpan.FromMilliseconds(1300))
+        {
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
+        };
+        Storyboard.SetTarget(pulse, PulseTransform);
+        Storyboard.SetTargetProperty(pulse, new PropertyPath("X"));
+        _pulseStoryboard = new Storyboard();
+        _pulseStoryboard.Children.Add(pulse);
+        _pulseStoryboard.Begin(this, true);
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _outerStoryboard?.Stop(this);
         _innerStoryboard?.Stop(this);
+        _pulseStoryboard?.Stop(this);
         base.OnClosed(e);
     }
 }

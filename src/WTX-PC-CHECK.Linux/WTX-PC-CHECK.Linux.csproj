@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -11,12 +11,12 @@
     <AssemblyVersion>1.2.0.0</AssemblyVersion>
     <FileVersion>1.2.0.0</FileVersion>
     <InformationalVersion>1.2.0</InformationalVersion>
-    <AssemblyTitle>WTX PC CHECK</AssemblyTitle>
-    <Product>WTX PC CHECK</Product>
-    <Company>WERTIX</Company>
-    <Authors>WERTIX</Authors>
+    <AssemblyTitle>WTX PC CHECKER</AssemblyTitle>
+    <Product>WTX PC CHECKER</Product>
+    <Company>WTX DEVELOPMENT</Company>
+    <Authors>WTX DEVELOPMENT</Authors>
     <Description>Defensive local PC check for Linux, Windows 10, and Windows 11.</Description>
-    <Copyright>Copyright (c) 2026 WERTIX</Copyright>
+    <Copyright>Copyright (c) 2026 WTX DEVELOPMENT</Copyright>
     <NeutralLanguage>en</NeutralLanguage>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
