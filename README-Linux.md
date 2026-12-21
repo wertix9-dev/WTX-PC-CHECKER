@@ -6,7 +6,9 @@
 
 ![Linux scan page preview](docs/previews/linux-scan.png)
 
-WTX PC CHECKER is a local, defensive PC checker for Linux x64. It keeps the existing Roblox and Minecraft scan categories and adds Linux-native, read-only security checks. The Windows build is now a single Premium edition at version 1.3.0 (`WTX-PC-CHECKER.exe`). The Linux packages listed below are the existing 1.2.0 build from the shared scanner core; rebuild them with the Linux CI workflow to pick up the latest shared changes and branding.
+> **Status:** the Windows build is now version 1.4.0, a single Roblox-focused Premium edition with a consented scan-case/report workflow. The Linux frontend and the packages below are the preserved **v1.2.0** Avalonia build. Linux does **not** include the new staff sign-in, scan-code/consent flow, local development backend, Windows Prefetch lookup, or the Windows-only Roblox Process Inspector, and it still contains legacy Minecraft scan options. Treat the Linux packages as a separate legacy scanner build.
+
+WTX PC CHECKER for Linux is a local, defensive PC checker for Linux x64. It keeps the existing Roblox and Minecraft scan categories and adds Linux-native, read-only security checks. The Linux packages listed below are the existing 1.2.0 build from the shared scanner core; rebuild them with the Linux CI workflow only if you intend to adopt the current shared changes.
 
 ## Download and run
 

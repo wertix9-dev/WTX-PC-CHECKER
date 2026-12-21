@@ -10,8 +10,8 @@ public static class EditionInfo
     public const string EditionLabel = "Premium Edition";
     public const string EditionTone = "Positive";
     public const string EditionDescription =
-        "Premium includes Roblox file and read-only process review, Minecraft archive review, full-drive and multi-folder scans, " +
-        "the Cybersecurity Center, reviewed findings with local report export, and the PC Cleaner preview.";
+        "Premium includes Roblox-focused file checks, read-only Roblox process module inspection, single-use scan cases, " +
+        "consented report review, owner-managed staff accounts and activation keys (local development mode), and updater configuration checks.";
 
     public const string BrandLine = "Made by WTX DEVELOPMENT";
     public const string DiscordInvite = "https://discord.gg/WPZXbbPV8Q";

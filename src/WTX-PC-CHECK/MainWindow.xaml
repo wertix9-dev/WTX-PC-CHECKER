@@ -43,7 +43,7 @@
                         <Border Style="{StaticResource Badge}" Background="#1C1C20" BorderBrush="#3A3A40" BorderThickness="1" Padding="10,4">
                             <StackPanel Orientation="Horizontal">
                                 <Ellipse Width="6" Height="6" Fill="{StaticResource LimeBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="Local-only scan" Style="{StaticResource SmallText}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" />
+                                <TextBlock Text="Roblox-only scan" Style="{StaticResource SmallText}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -64,11 +64,12 @@
 
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="216" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Background="#08080A" BorderBrush="{StaticResource BorderSoftBrush}" BorderThickness="0,0,1,0">
+                <Border Grid.Column="0" Width="216" Background="#08080A" BorderBrush="{StaticResource BorderSoftBrush}" BorderThickness="0,0,1,0"
+                        Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}">
                     <Grid Margin="14,20,14,16">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -109,8 +110,11 @@
                                     <TextBlock Text="Made by WTX DEVELOPMENT" Style="{StaticResource SmallText}" Margin="0,4,0,0" />
                                     <TextBlock Text="{Binding VersionText}" Style="{StaticResource SmallText}" Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0" />
                                     <Border Background="#08080A" CornerRadius="5" Padding="7,4" Margin="0,9,0,0">
-                                        <TextBlock Text="No telemetry  |  No scan history" Style="{StaticResource SmallText}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                                        <TextBlock Text="Local development mode  |  No telemetry" Style="{StaticResource SmallText}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
                                     </Border>
+                                    <TextBlock Text="{Binding StaffActorLine}" Style="{StaticResource SmallText}" Margin="0,9,0,0" TextTrimming="CharacterEllipsis" />
+                                    <Button Content="Sign out" Style="{StaticResource GhostButton}" Padding="8,5" Margin="0,7,0,0" HorizontalAlignment="Left"
+                                            Command="{Binding SignOutCommand}" ToolTip="Sign out of the staff workspace and return to the login screen." />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -165,23 +169,21 @@
                                             <ColumnDefinition Width="230" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Margin="0,0,24,0">
-                                            <TextBlock Text="WTX DEVELOPMENT  |  LOCAL PC CHECK" Style="{StaticResource LabelText}" Foreground="{StaticResource AccentBrush}" />
-                                            <TextBlock Text="A clearer look at this PC" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold" Margin="0,8,0,8" TextWrapping="Wrap" />
+                                            <TextBlock Text="WTX DEVELOPMENT  |  ROBLOX PC CHECK" Style="{StaticResource LabelText}" Foreground="{StaticResource AccentBrush}" />
+                                            <TextBlock Text="Roblox-focused checks, on your device" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold" Margin="0,8,0,8" TextWrapping="Wrap" />
                                             <TextBlock Style="{StaticResource BodyText}" MaxWidth="660" HorizontalAlignment="Left"
-                                                       Text="Review selected drives for Roblox executor indicators, Lua script risk signals, and basic Windows security gaps. Every check runs on this PC. Indicators are explained, never presented as proof." />
+                                                       Text="Check Roblox installation and user folders, executor and loader indicators, client file signatures, Lua script context, and read-only process modules. Every check runs locally; findings are review indicators, never proof." />
                                             <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
-                                                <Button Style="{StaticResource PrimaryButton}" Command="{Binding FullPresetCommand}" Padding="18,10" Margin="0,0,10,0" AutomationProperties.Name="Start Full PC Scan" ToolTip="Opens the Full PC Check profile so you can review categories and locations before scanning.">
+                                                <Button Style="{StaticResource PrimaryButton}" Command="{Binding NavigateScanCommand}" Padding="18,10" Margin="0,0,10,0" AutomationProperties.Name="Start Roblox Scan" ToolTip="Open the Roblox scan workspace to review categories and locations before scanning.">
                                                     <StackPanel Orientation="Horizontal">
                                                         <Path Data="M3,3 H21 V21 H3 Z M7,7 H10 V10 H7 Z M14,7 H17 V10 H14 Z M7,14 H10 V17 H7 Z M14,14 H17 V17 H14 Z" Stroke="{StaticResource DarkTextBrush}" StrokeThickness="1.4" Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" />
-                                                        <TextBlock Text="Start Scan" Foreground="{StaticResource DarkTextBrush}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="Roblox Scan" Foreground="{StaticResource DarkTextBrush}" FontWeight="SemiBold" />
                                                     </StackPanel>
                                                 </Button>
-                                                <Button Style="{StaticResource SecondaryButton}" Command="{Binding NavigateScanCommand}" Content="Change scope" />
+                                                <Button Style="{StaticResource SecondaryButton}" Command="{Binding NavigateCommand}" CommandParameter="cases" Content="Scan Cases &amp; Reports" />
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                                <Button Style="{StaticResource GhostButton}" Command="{Binding QuickPresetCommand}" Content="Quick Check" Margin="0,0,8,0" ToolTip="Common user and game folders without full drives." />
-                                                <Button Style="{StaticResource GhostButton}" Command="{Binding GamingPresetCommand}" Content="Gaming Check" Margin="0,0,8,0" ToolTip="Game and user folders with Roblox, Lua, Minecraft, and Windows checks. No full drives." />
-                                                <Button Style="{StaticResource GhostButton}" Command="{Binding FullPresetCommand}" Content="Full Check" ToolTip="Selected drives plus game and user folders." />
+                                                <Button Style="{StaticResource GhostButton}" Command="{Binding NavigateCommand}" CommandParameter="inspector" Content="Roblox Process Inspector" ToolTip="Read-only module review of an official Roblox process. Windows only; no memory inspection." />
                                             </StackPanel>
                                             <WrapPanel Margin="0,16,0,0">
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
@@ -212,11 +214,11 @@
                                 </Border>
 
                                 <WrapPanel Margin="0,16,0,0">
-                                    <Button Style="{StaticResource SecondaryButton}" Content="Game Scan Profiles" Command="{Binding NavigateCommand}" CommandParameter="profiles" Margin="0,0,8,8" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Scan Cases &amp; Reports" Command="{Binding NavigateCommand}" CommandParameter="cases" Margin="0,0,8,8" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Roblox PC Check" Command="{Binding NavigateCommand}" CommandParameter="roblox" Margin="0,0,8,8" />
                                     <Button Style="{StaticResource SecondaryButton}" Content="Roblox Process Inspector" Command="{Binding NavigateCommand}" CommandParameter="inspector" Margin="0,0,8,8" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="Cybersecurity Center" Command="{Binding NavigateCommand}" CommandParameter="security" Margin="0,0,8,8" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="PC Cleaner" Command="{Binding NavigateCommand}" CommandParameter="cleaner" Margin="0,0,8,8" />
                                     <Button Style="{StaticResource GhostButton}" Content="Settings" Command="{Binding NavigateCommand}" CommandParameter="settings" Margin="0,0,8,8" />
+                                    <Button Style="{StaticResource GhostButton}" Content="About" Command="{Binding NavigateCommand}" CommandParameter="about" Margin="0,0,8,8" />
                                 </WrapPanel>
 
                                 <Grid Margin="0,16,0,0">
@@ -309,13 +311,13 @@
                                                 </Expander.Header>
                                                 <StackPanel>
                                                     <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,12"
-                                                               Text="WTX PC CHECKER inspects only the locations you select, including subfolders, hidden files, and system files where Windows permits access. Profiles can combine Roblox, Minecraft, and Windows security checks." />
-                                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8" Text="-  Executable and library names, locations, signatures, Roblox proxy-DLL patterns, and optional local hash indicators." />
-                                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8" Text="-  Minecraft .jar archives inspected as ZIP metadata and selected text entries. No extraction, execution, or permanent unpacking." />
-                                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8" Text="-  .lua and .luau scripts reviewed as static text. Scripts are not automatically executors or malware." />
-                                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8" Text="-  Basic Windows security status, startup entries, a read-only running-process snapshot, and an optional Defender scan." />
+                                                               Text="WTX PC CHECKER is Roblox-focused. It inspects Roblox installation and user-data locations, selected custom folders, and read-only Roblox process modules where Windows permits access." />
+                                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8" Text="-  Roblox executable, loader, and library names, locations, signatures, proxy-DLL patterns, and local hash indicators." />
+                                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8" Text="-  Roblox client file signature/publisher metadata in version folders. No signed version-aware reference hash list is configured in this build." />
+                                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8" Text="-  .lua and .luau scripts reviewed as static text. Scripts are never executed and an extension alone is not proof." />
+                                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8" Text="-  Read-only process module enumeration, Windows Prefetch file metadata for Roblox-related names, Windows security status, startup entries, and an optional Defender scan." />
                                                     <TextBlock Style="{StaticResource SmallText}" Margin="0,10,0,0"
-                                                               Text="Not scanned: locations you did not select, cloud-only placeholders, reparse-point folders, protected areas Windows blocks, locked files, and archives beyond the size, entry, or metadata limits. Unknown mods are not automatically malicious. Detection is not perfect." />
+                                                               Text="Not scanned: locations you did not select, cloud-only placeholders, reparse-point folders, protected areas Windows blocks, locked files, process memory, deleted files, and unrelated personal documents. Detection is not perfect." />
                                                 </StackPanel>
                                             </Expander>
                                         </Border>
@@ -399,7 +401,7 @@
                                 </Grid>
 
                                 <TextBlock Style="{StaticResource SmallText}" Margin="0,20,0,0" HorizontalAlignment="Center" TextAlignment="Center"
-                                           Text="WTX PC CHECKER - Made by WTX DEVELOPMENT  |  Scans stay on this PC  |  No results are saved after you close them or exit the app." />
+                                           Text="WTX PC CHECKER - Made by WTX DEVELOPMENT  |  Local development mode  |  No telemetry  |  Consented reports stay on this device." />
                             </StackPanel>
                         </ScrollViewer>
 
@@ -415,10 +417,20 @@
                                         <TextBlock Text="{Binding CurrentPageTitle}" Style="{StaticResource PageTitle}" />
                                         <TextBlock Text="{Binding CurrentPageSubtitle}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
                                     </StackPanel>
-                                    <Button Grid.Column="1" Content="Refresh locations" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshDrivesCommand}" VerticalAlignment="Top" />
+                                    <Button Grid.Column="1" Content="Refresh locations" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshDrivesCommand}" VerticalAlignment="Top"
+                                            Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}" />
                                 </Grid>
 
-                                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding IsParticipantMode, Converter={StaticResource BoolToVisibility}}"
+                                        Background="#101A14" BorderBrush="#2C4A3A">
+                                    <StackPanel>
+                                        <TextBlock Text="CONSENTED SCAN IN PROGRESS" Style="{StaticResource LabelText}" Foreground="{StaticResource LimeBrush}" />
+                                        <TextBlock Text="{Binding ParticipantCaseTitle}" Style="{StaticResource CardTitle}" Margin="0,6,0,0" />
+                                        <TextBlock Text="The scan started after you accepted the scope and privacy notice. It checks only Roblox-related locations and read-only process modules. A cancelled, interrupted, or partially unreadable scan is marked Incomplete." Style="{StaticResource SmallText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}">
                                     <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -447,23 +459,20 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource Card}" Margin="0,0,0,14" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
+                                        Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}">
                                     <StackPanel>
-                                        <TextBlock Text="Scan categories" Style="{StaticResource CardTitle}" />
-                                        <TextBlock Text="A category only runs when it is selected. Windows security is optional but does not require a file location." Style="{StaticResource SmallText}" Margin="0,3,0,10" />
-                                        <CheckBox IsChecked="{Binding ScanRobloxExecutables, Mode=TwoWay}" Content="Roblox executor programs and related components" FontWeight="SemiBold" />
-                                        <TextBlock Text="Inspect executable files and libraries for explainable name, folder, signature, proxy-DLL, and local hash indicators." Style="{StaticResource SmallText}" Margin="28,2,0,10" />
-                                        <CheckBox IsChecked="{Binding ScanLuaScripts, Mode=TwoWay}" Content="Lua and Luau script review" FontWeight="SemiBold" />
-                                        <TextBlock Text="Statically review script text, up to 256 KB per file, for executor API names and context. Scripts are never executed." Style="{StaticResource SmallText}" Margin="28,2,0,10" />
-                                        <CheckBox IsChecked="{Binding ScanMinecraftJars, Mode=TwoWay}" Content="Minecraft JAR files and mod folders" FontWeight="SemiBold" />
-                                        <TextBlock Text="Inspect .jar archives statically without extracting or executing them. Report known mod metadata, unknown archives, and inspection limits." Style="{StaticResource SmallText}" Margin="28,2,0,10" />
-                                        <CheckBox IsChecked="{Binding DetectMinecraftCheatIndicators, Mode=TwoWay}" Content="Known Minecraft cheat-client indicators" FontWeight="SemiBold" />
-                                        <TextBlock Text="Match filenames, archive metadata, and entry names against a local cheat-client indicator list. Unknown mods are not labelled malicious." Style="{StaticResource SmallText}" Margin="28,2,0,10" />
-                                        <CheckBox IsChecked="{Binding IncludeWindowsSecurity, Mode=TwoWay}" Content="Windows security, startup entries, and running processes" FontWeight="SemiBold" />
-                                        <TextBlock Text="Read-only Windows, Defender, firewall, update, startup, and process information. Process memory is never inspected." Style="{StaticResource SmallText}" Margin="28,2,0,0" />
+                                        <TextBlock Text="Roblox scan categories" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="Only Roblox-relevant checks are available. Windows security status is read-only and optional." Style="{StaticResource SmallText}" Margin="0,3,0,10" />
+                                        <CheckBox IsChecked="{Binding ScanRobloxExecutables, Mode=TwoWay}" Content="Roblox client integrity, executors, loaders, and related components" FontWeight="SemiBold" />
+                                        <TextBlock Text="Inspect executable files and libraries for explainable name, folder, signature, proxy-DLL, and local hash indicators. Client files are checked against local signature/publisher metadata; no remote hash reference is configured." Style="{StaticResource SmallText}" Margin="28,2,0,10" TextWrapping="Wrap" />
+                                        <CheckBox IsChecked="{Binding ScanLuaScripts, Mode=TwoWay}" Content="Lua and Luau script context review" FontWeight="SemiBold" />
+                                        <TextBlock Text="Statically review script text, up to 256 KB per file, for executor API names and context. Scripts are never executed and an extension alone is never proof." Style="{StaticResource SmallText}" Margin="28,2,0,10" TextWrapping="Wrap" />
+                                        <CheckBox IsChecked="{Binding IncludeWindowsSecurity, Mode=TwoWay}" Content="Windows security, startup entries, and running processes (read-only)" FontWeight="SemiBold" />
+                                        <TextBlock Text="Read-only Windows, Defender, firewall, update, startup, and process information. Process memory is never inspected." Style="{StaticResource SmallText}" Margin="28,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Card}">
+                                <Border Style="{StaticResource Card}" Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}">
                                     <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -471,11 +480,10 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
-                                                <TextBlock Text="Scan locations" Style="{StaticResource CardTitle}" />
+                                                <TextBlock Text="Roblox scan locations" Style="{StaticResource CardTitle}" />
                                                 <TextBlock Text="{Binding SelectedScopeSummary}" Style="{StaticResource SmallText}" Margin="0,3,0,0" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                                <Button Content="All fixed drives" Style="{StaticResource GhostButton}" Command="{Binding SelectFixedDrivesCommand}" />
                                                 <Button Content="Clear locations" Style="{StaticResource GhostButton}" Command="{Binding ClearLocationsCommand}" />
                                             </StackPanel>
                                         </Grid>
@@ -506,11 +514,11 @@
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                                <TextBlock Text="No common Roblox or Minecraft folders were detected. Add folders manually if needed." Style="{StaticResource SmallText}" Visibility="{Binding HasGameFolders, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                                                <TextBlock Text="No Roblox folders were detected automatically. Add Roblox folders manually if needed." Style="{StaticResource SmallText}" Visibility="{Binding HasGameFolders, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
                                             </StackPanel>
                                         </Expander>
 
-                                        <Expander Tag="Common user folders" Margin="0,8,0,0">
+                                        <Expander Tag="Common user folders" Margin="0,8,0,0" Visibility="{Binding HasCommonFolders, Converter={StaticResource BoolToVisibility}}">
                                             <Expander.Header>
                                                 <TextBlock Text="Common user folders" Style="{StaticResource CardTitle}" />
                                             </Expander.Header>
@@ -563,8 +571,9 @@
                                             </StackPanel>
                                         </Expander>
 
-                                        <Border Style="{StaticResource Divider}" />
-                                        <TextBlock Text="Local drives" Style="{StaticResource CardTitle}" />                                        <ItemsControl ItemsSource="{Binding Drives}">
+                                        <Border Style="{StaticResource Divider}" Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="Local drives (not used by Roblox-only presets)" Style="{StaticResource CardTitle}" Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}" />
+                                        <ItemsControl ItemsSource="{Binding Drives}" Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border Background="#0B0B0D" BorderBrush="{StaticResource BorderSoftBrush}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,6" Padding="12,9">
@@ -587,10 +596,10 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <TextBlock Text="No scan location is selected. Choose a drive or detected folder, add a custom folder, or enable only the Windows security category." Style="{StaticResource SmallText}" Margin="0,6,0,0"
+                                        <TextBlock Text="No Roblox location is selected. Select a detected folder or add a custom folder." Style="{StaticResource SmallText}" Margin="0,6,0,0"
                                                    Visibility="{Binding HasScanLocations, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
                                         <TextBlock Style="{StaticResource SmallText}" Margin="0,8,0,0"
-                                                   Text="Full PC Scan selects fixed drives by default; you can deselect any drive. Detected folders are scanned only when checked. Removable and network drives are opt-in, and network scans can be slow. A privacy confirmation appears before every scan." />
+                                                   Text="Only Roblox-relevant locations are scanned by the Roblox Scan preset. A privacy confirmation appears before every staff-initiated scan; participants consent on the scan-code screen." />
                                     </StackPanel>
                                 </Border>
 
@@ -843,7 +852,7 @@
                                                                         <TextBlock Text="{Binding ReviewLabel}" FontSize="10.5" Foreground="{Binding ReviewTone, Converter={StaticResource ToneToBrush}}" />
                                                                     </Border>
                                                                     <Button Content="Expected" Style="{StaticResource GhostButton}" Padding="8,6" Command="{Binding DataContext.MarkFindingExpectedCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" ToolTip="Mark this finding as expected for your setup. This is a local review label only." Margin="0,0,6,0" />
-                                                                    <Button Content="Not relevant" Style="{StaticResource GhostButton}" Padding="8,6" Command="{Binding DataContext.MarkFindingNotRelevantCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,6,0" />
+                                                                    <Button Content="Reviewed" Style="{StaticResource GhostButton}" Padding="8,6" Command="{Binding DataContext.MarkFindingReviewedCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,6,0" />
                                                                     <Button Content="Needs review" Style="{StaticResource GhostButton}" Padding="8,6" Command="{Binding DataContext.MarkFindingNeedsReviewCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,6,0" />
                                                                     <Button Content="View Details" Style="{StaticResource SecondaryButton}" Padding="11,6" Command="{Binding DataContext.ViewFindingDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,8,0" />
                                                                     <Button Content="Open File Location" Style="{StaticResource GhostButton}" Padding="9,6" Command="{Binding DataContext.OpenFindingLocationCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
@@ -1136,7 +1145,7 @@
                                         <TextBlock Text="{Binding LicensingStatus}" Style="{StaticResource SmallText}" Margin="0,6,0,0" TextWrapping="Wrap" />
                                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                             <Button Content="Buy Premium / Discord" Style="{StaticResource PrimaryButton}" Command="{Binding OpenDiscordCommand}" Margin="0,0,8,0" />
-                                            <Button Content="Developer Panel" Style="{StaticResource GhostButton}" Command="{Binding OpenDeveloperPanelCommand}" Margin="0,0,8,0" />
+                                            <Button Content="Staff Workspace" Style="{StaticResource GhostButton}" Command="{Binding OpenDeveloperPanelCommand}" Margin="0,0,8,0" />
                                             <TextBlock Style="{StaticResource SmallText}" VerticalAlignment="Center">
                                                 <Run Text="Website: " Foreground="{StaticResource TextMutedBrush}" />
                                                 <Run Text="{Binding WebsiteStatus, Mode=OneWay}" />
@@ -1292,7 +1301,7 @@
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Top">
                                                 <Button Content="Buy Premium / Discord" Style="{StaticResource PrimaryButton}" Command="{Binding OpenDiscordCommand}" Margin="0,0,0,8" />
-                                                <Button Content="Developer Panel" Style="{StaticResource GhostButton}" Command="{Binding OpenDeveloperPanelCommand}" />
+                                                <Button Content="Staff Workspace" Style="{StaticResource GhostButton}" Command="{Binding OpenDeveloperPanelCommand}" />
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>
@@ -1308,18 +1317,18 @@
                                         <StackPanel>
                                             <TextBlock Text="Purpose" Style="{StaticResource CardTitle}" />
                                             <TextBlock Style="{StaticResource BodyText}" Margin="0,7,0,0"
-                                                       Text="WTX PC CHECKER helps reviewers look for potential Roblox executors, Minecraft cheat clients, and signs of malware, including trojans, on a Windows PC. It supports a safer, fairer community. It is not a cheat, executor, injector, or malware." />
+                                                       Text="WTX PC CHECKER helps reviewers look for potential Roblox executors, loaders, suspicious modules, and malware indicators on a Windows PC. It is a defensive review aid, not a cheat, executor, injector, or antivirus replacement." />
                                             <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0"
-                                                       Text="The scanner reads local metadata and selected archive/script text needed to display findings. It does not run any discovered program or script and does not modify, delete, move, or quarantine files." />
+                                                       Text="The scanner reads local metadata, signatures, and selected Lua script text needed to display findings. It never runs any discovered program or script and never modifies, deletes, moves, or quarantines files. It does not inspect process memory or inject code." />
                                         </StackPanel>
                                     </Border>
                                     <Border Style="{StaticResource Card}" Grid.Column="2">
                                         <StackPanel>
                                             <TextBlock Text="Privacy" Style="{StaticResource CardTitle}" />
                                             <TextBlock Style="{StaticResource BodyText}" Margin="0,7,0,0"
-                                                       Text="Files, names, paths, contents, hashes, and results are not uploaded. There is no telemetry, analytics, crash reporting, cloud hash lookup, or scan history. Results remain in memory until you close them or exit the app." />
+                                                       Text="Files, names, paths, contents, hashes, and results are not uploaded. There is no telemetry, analytics, crash reporting, or cloud hash lookup. File contents are never included in reports." />
                                             <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0"
-                                                       Text="Only update preferences and the time of the last update check are stored locally. The updater may contact the configured HTTPS source and may reveal standard connection information, but never scan data." />
+                                                       Text="Local development mode stores staff accounts, hashed scan codes, hashed license keys, and consented reports only on this PC under %LOCALAPPDATA%\WTX PC CHECKER. A real production backend must be deployed before cross-device login or report sync is available. Update checks may reveal standard connection information, but never scan data." />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -1327,10 +1336,10 @@
                                 <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                                     <StackPanel>
                                         <TextBlock Text="Detection limits" Style="{StaticResource CardTitle}" />
-                                        <TextBlock Style="{StaticResource BodyText}" Margin="0,7,0,0"
-                                                   Text="Detection is based on explainable local indicators: file names, folder locations, digital signatures, optional local hashes, limited static Lua text, and static Minecraft JAR metadata/entry inspection. A name or metadata match is not proof. Legitimate files and mods can be flagged, and threats can be missed. Obfuscation, packing, encrypted files, cloud-only placeholders, permissions, locks, and archive limits can hide activity." />
-                                        <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0"
-                                                   Text="Windows Defender checks are performed by Microsoft's engine. WTX PC CHECKER reports only what Windows exposes and never invents detections. Process checks show name, path, and publisher signature only; process memory is not inspected. A clean result from this app never guarantees that the PC is clean." />
+                                            <TextBlock Style="{StaticResource BodyText}" Margin="0,7,0,0"
+                                                       Text="Detection is based on explainable local indicators: file names, folder locations, digital signatures, optional local hashes, limited static Lua text, and read-only process module metadata. A name, extension, unsigned status, or metadata match is not proof. Legitimate files can be flagged, and threats can be missed. Obfuscation, packing, encrypted files, permissions, locks, and protected areas can hide activity." />
+                                            <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0"
+                                                       Text="Ordinary module enumeration may not show every form of injected or manually mapped code. Windows Prefetch is a partial execution record and can be disabled. No signed version-aware Roblox reference hash list is configured in this build. Windows Defender checks are performed by Microsoft's engine; WTX PC CHECKER never invents detections. A clean result never guarantees that the PC is clean." />
                                     </StackPanel>
                                 </Border>
 
@@ -1352,10 +1361,11 @@
                                 <Border Style="{StaticResource InnerPanel}" Margin="0,16,0,0">
                                     <StackPanel>
                                         <TextBlock Text="What this app never does" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
-                                        <TextBlock Style="{StaticResource SmallText}" Text="-  It does not execute, modify, delete, move, or quarantine files." />
-                                        <TextBlock Style="{StaticResource SmallText}" Text="-  It does not upload scan data, file information, or hashes." />
+                                        <TextBlock Style="{StaticResource SmallText}" Text="-  It does not execute, modify, delete, move, or quarantine files or game processes." />
+                                        <TextBlock Style="{StaticResource SmallText}" Text="-  It does not inspect or dump process memory, inject code, or interfere with anti-cheat." />
+                                        <TextBlock Style="{StaticResource SmallText}" Text="-  It does not upload scan data; consented reports stay on this PC in local development mode." />
                                         <TextBlock Style="{StaticResource SmallText}" Text="-  It does not collect telemetry, analytics, or crash reports." />
-                                        <TextBlock Style="{StaticResource SmallText}" Text="-  It does not install unsigned updates or request administrator access." />
+                                        <TextBlock Style="{StaticResource SmallText}" Text="-  It does not install unsigned updates or silently elevate privileges." />
                                         <TextBlock Style="{StaticResource SmallText}" Text="-  It does not claim that the PC is clean or that every threat was found." />
                                         <TextBlock Style="{StaticResource SmallText}" Margin="0,10,0,0" Text="(c) 2026 WTX DEVELOPMENT  |  WTX PC CHECKER  |  For defensive review only." />
                                     </StackPanel>
@@ -1679,6 +1689,323 @@
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
+
+                        <!-- STAFF: SCAN CASES AND REPORTS -->
+                        <ScrollViewer x:Name="CasesScrollViewer" Style="{StaticResource PageScroll}" Visibility="{Binding IsCasesPage, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel MaxWidth="1180" HorizontalAlignment="Stretch" Margin="28,24,28,32" DataContext="{Binding StaffWorkspace}">
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Scan Cases &amp; Reports" Style="{StaticResource PageTitle}" />
+                                        <TextBlock Text="Create single-use scan codes, review consented Roblox reports, and manage local staff access." Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding ActorLine}" Style="{StaticResource SmallText}" HorizontalAlignment="Right" />
+                                        <Button Content="Refresh" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}" Margin="0,6,0,0" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Background="#101A24" BorderBrush="#2C4A5A" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding BackendModeLabel}" Style="{StaticResource LabelText}" Foreground="{StaticResource AccentBrush}" />
+                                        <TextBlock Text="{Binding BackendModeDescription}" Style="{StaticResource SmallText}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="Create a Roblox scan case" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="The participant enters the short-lived code on the login screen. The code is single-use, tied to this case, and only its hash is stored." Style="{StaticResource SmallText}" Margin="0,3,0,10" TextWrapping="Wrap" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="1.4*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="150" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="Case title" Style="{StaticResource SmallText}" />
+                                                <TextBox Text="{Binding NewCaseTitle, UpdateSourceTrigger=PropertyChanged}" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="8,6" Margin="0,4,0,0" AutomationProperties.Name="Case title" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Subject label (optional)" Style="{StaticResource SmallText}" />
+                                                <TextBox Text="{Binding NewCaseSubject, UpdateSourceTrigger=PropertyChanged}" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="8,6" Margin="0,4,0,0" AutomationProperties.Name="Subject label" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4">
+                                                <TextBlock Text="Code valid (minutes)" Style="{StaticResource SmallText}" />
+                                                <TextBox Text="{Binding NewCodeExpiryMinutes, UpdateSourceTrigger=PropertyChanged}" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="8,6" Margin="0,4,0,0" AutomationProperties.Name="Code validity in minutes" />
+                                            </StackPanel>
+                                            <Button Grid.Column="6" Content="Create case &amp; code" Style="{StaticResource PrimaryButton}" Command="{Binding CreateCaseCommand}" VerticalAlignment="Bottom" />
+                                        </Grid>
+                                        <Border Background="#101A14" BorderBrush="#2C4A3A" BorderThickness="1" CornerRadius="9" Padding="14" Margin="0,12,0,0" Visibility="{Binding HasNewCode, Converter={StaticResource BoolToVisibility}}">
+                                            <StackPanel>
+                                                <TextBlock Text="NEW SINGLE-USE SCAN CODE - SHOWN ONCE" Style="{StaticResource LabelText}" Foreground="{StaticResource LimeBrush}" />
+                                                <TextBlock Text="{Binding NewCodeText}" FontFamily="Consolas" FontSize="26" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                                <TextBlock Text="{Binding NewCodeInfo}" Style="{StaticResource SmallText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                    <Button Content="Copy code" Style="{StaticResource SecondaryButton}" Command="{Binding CopyNewCodeCommand}" Margin="0,0,8,0" />
+                                                    <Button Content="Dismiss" Style="{StaticResource GhostButton}" Command="{Binding DismissNewCodeCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource SmallText}" Foreground="{StaticResource AccentBrush}" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="{Binding HasStatusMessage, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="Scan cases" Style="{StaticResource CardTitle}" />
+                                        <ItemsControl ItemsSource="{Binding Cases}" Margin="0,10,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource InnerPanel}" Margin="0,0,0,6">
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" />
+                                                                <Border Style="{StaticResource Badge}" Background="{Binding StatusTone, Converter={StaticResource ToneToBrush}, ConverterParameter=soft}" BorderBrush="{Binding StatusTone, Converter={StaticResource ToneToBrush}}" BorderThickness="1" Margin="8,0,0,0">
+                                                                    <TextBlock Text="{Binding StatusLabel}" FontSize="10.5" Foreground="{Binding StatusTone, Converter={StaticResource ToneToBrush}}" FontWeight="SemiBold" />
+                                                                </Border>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding SubjectLabel}" Style="{StaticResource SmallText}" Margin="0,3,0,0" />
+                                                            <TextBlock Style="{StaticResource SmallText}" Margin="0,3,0,0" TextWrapping="Wrap">
+                                                                <Run Text="Created " /><Run Text="{Binding CreatedText, Mode=OneWay}" /><Run Text=" by " /><Run Text="{Binding CreatedBy, Mode=OneWay}" /><Run Text="  |  Expires " /><Run Text="{Binding ExpiresText, Mode=OneWay}" /><Run Text="  |  " /><Run Text="{Binding CodeStateLabel, Mode=OneWay}" />
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding ReportLabel}" Style="{StaticResource SmallText}" Margin="0,2,0,0" Foreground="{StaticResource AccentBrush}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="Consented reports" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="Each report was submitted after a participant entered a valid code and accepted the scope and privacy notice. A completed scan is not proof that the PC is clean." Style="{StaticResource SmallText}" Margin="0,3,0,10" TextWrapping="Wrap" />
+                                        <ListBox Style="{StaticResource BorderlessListBox}" ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport, Mode=TwoWay}" MaxHeight="230" AutomationProperties.Name="Reports">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource InnerPanel}" Margin="0,0,0,6" Padding="12,9">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding CaseTitle}" FontWeight="SemiBold" />
+                                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                                <Border Style="{StaticResource Badge}" Background="{Binding CoverageTone, Converter={StaticResource ToneToBrush}, ConverterParameter=soft}" BorderBrush="{Binding CoverageTone, Converter={StaticResource ToneToBrush}}" BorderThickness="1">
+                                                                    <TextBlock Text="{Binding CoverageLabel}" FontSize="10.5" Foreground="{Binding CoverageTone, Converter={StaticResource ToneToBrush}}" FontWeight="SemiBold" />
+                                                                </Border>
+                                                                <TextBlock Style="{StaticResource SmallText}" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                    <Run Text="{Binding Findings.Count, Mode=OneWay}" /><Run Text=" finding(s)  |  Received " /><Run Text="{Binding CreatedText, Mode=OneWay}" />
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <Border Style="{StaticResource InnerPanel}" Margin="0,10,0,0" Visibility="{Binding HasSelectedReport, Converter={StaticResource BoolToVisibility}}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding SelectedReportSummary}" Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding SelectedReportScope}" Style="{StaticResource SmallText}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding SelectedReportReviewSummary}" Style="{StaticResource SmallText}" Margin="0,5,0,0" />
+                                                <ItemsControl ItemsSource="{Binding SelectedReportFindings}" Margin="0,10,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="#0B0B0D" BorderBrush="{StaticResource BorderSoftBrush}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,8" Padding="12,10">
+                                                                <StackPanel>
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <StackPanel>
+                                                                            <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                            <TextBlock Text="{Binding FullPath}" Style="{StaticResource MonoText}" FontSize="10.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                                        </StackPanel>
+                                                                        <Border Grid.Column="1" Style="{StaticResource Badge}" Background="{Binding ReviewTone, Converter={StaticResource ToneToBrush}, ConverterParameter=soft}" BorderBrush="{Binding ReviewTone, Converter={StaticResource ToneToBrush}}" BorderThickness="1" VerticalAlignment="Top" Margin="10,0,0,0">
+                                                                            <TextBlock Text="{Binding ReviewLabel}" FontSize="10.5" Foreground="{Binding ReviewTone, Converter={StaticResource ToneToBrush}}" FontWeight="SemiBold" />
+                                                                        </Border>
+                                                                    </Grid>
+                                                                    <WrapPanel Margin="0,6,0,0">
+                                                                        <TextBlock Text="{Binding ReportCategory}" Style="{StaticResource SmallText}" Foreground="{StaticResource AccentBrush}" Margin="0,0,10,0" />
+                                                                        <TextBlock Text="{Binding RiskLabel}" Style="{StaticResource SmallText}" Margin="0,0,10,0" />
+                                                                        <TextBlock Text="{Binding ConfidenceLabel}" Style="{StaticResource SmallText}" Margin="0,0,10,0" />
+                                                                        <TextBlock Text="{Binding ClassificationLabel}" Style="{StaticResource SmallText}" />
+                                                                    </WrapPanel>
+                                                                    <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                                                    <TextBlock Style="{StaticResource SmallText}" TextWrapping="Wrap" Margin="0,4,0,0">
+                                                                        <Run Text="Evidence: " FontWeight="SemiBold" /><Run Text="{Binding Evidence, Mode=OneWay}" />
+                                                                    </TextBlock>
+                                                                    <TextBlock Style="{StaticResource SmallText}" TextWrapping="Wrap" Margin="0,2,0,0">
+                                                                        <Run Text="Limitations: " FontWeight="SemiBold" /><Run Text="{Binding Limitations, Mode=OneWay}" />
+                                                                    </TextBlock>
+                                                                    <TextBlock Text="{Binding ModifiedText}" Style="{StaticResource SmallText}" Margin="0,2,0,0" />
+                                                                    <TextBox Text="{Binding ReviewNote, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Background="#111114" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="7,5" Margin="0,8,0,0" MinHeight="28" AutomationProperties.Name="Review note" />
+                                                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                                        <Button Content="Expected" Style="{StaticResource GhostButton}" Padding="8,6" Command="{Binding DataContext.StaffWorkspace.MarkExpectedCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,6,0" />
+                                                                        <Button Content="Needs review" Style="{StaticResource GhostButton}" Padding="8,6" Command="{Binding DataContext.StaffWorkspace.MarkNeedsReviewCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,6,0" />
+                                                                        <Button Content="Reviewed" Style="{StaticResource GhostButton}" Padding="8,6" Command="{Binding DataContext.StaffWorkspace.MarkReviewedCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                                                    </StackPanel>
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Button Content="Delete this report" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding DeleteReportCommand}" Visibility="{Binding CanDeleteReports, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding IsOwner, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel>
+                                        <TextBlock Text="Staff access (Owner)" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="Add Admin or Reviewer accounts and revoke access. Every change is written to the local audit log. Reviewer accounts cannot create cases or manage staff." Style="{StaticResource SmallText}" Margin="0,3,0,10" TextWrapping="Wrap" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.3*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="1.3*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="140" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="Username" Style="{StaticResource SmallText}" />
+                                                <TextBox Text="{Binding NewStaffUsername, UpdateSourceTrigger=PropertyChanged}" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="8,6" Margin="0,4,0,0" AutomationProperties.Name="New staff username" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Temporary password (min 8 chars)" Style="{StaticResource SmallText}" />
+                                                <PasswordBox x:Name="NewStaffPasswordBox" PasswordChanged="NewStaffPasswordBox_PasswordChanged" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="8,6" Margin="0,4,0,0" AutomationProperties.Name="New staff password" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4">
+                                                <TextBlock Text="Role" Style="{StaticResource SmallText}" />
+                                                <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedNewRole, Mode=TwoWay}" Background="#0B0B0D" Foreground="#111111" Margin="0,4,0,0" Padding="6,4" AutomationProperties.Name="New staff role" />
+                                            </StackPanel>
+                                            <Button Grid.Column="6" Content="Add staff" Style="{StaticResource SecondaryButton}" Command="{Binding AddStaffCommand}" VerticalAlignment="Bottom" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding StaffMembers}" Margin="0,10,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#0B0B0D" BorderBrush="{StaticResource BorderSoftBrush}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,6" Padding="10,7">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Username}" FontWeight="SemiBold" />
+                                                                <TextBlock Text="{Binding RoleLabel}" Style="{StaticResource SmallText}" Margin="9,0,0,0" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource SmallText}" Margin="9,0,0,0" VerticalAlignment="Center" Foreground="{Binding StatusTone, Converter={StaticResource ToneToBrush}}" />
+                                                            </StackPanel>
+                                                            <Button Grid.Column="1" Content="Revoke" Style="{StaticResource GhostButton}" Padding="8,4" Command="{Binding DataContext.StaffWorkspace.RevokeStaffCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Visibility="{Binding IsRevoked, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding IsOwner, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel>
+                                        <TextBlock Text="Premium activation keys (Owner)" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="Issue activation keys with a fixed duration. The plaintext key is shown once; only a hash is stored. Purchases remain manual through the WTX Discord #buy-here channel." Style="{StaticResource SmallText}" Margin="0,3,0,10" TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <StackPanel Width="180">
+                                                <TextBlock Text="Duration (hours: 1, 6, 12, 24, 720...)" Style="{StaticResource SmallText}" />
+                                                <TextBox Text="{Binding NewLicenseHours, UpdateSourceTrigger=PropertyChanged}" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="8,6" Margin="0,4,0,0" AutomationProperties.Name="License duration in hours" />
+                                            </StackPanel>
+                                            <Button Content="Create key" Style="{StaticResource SecondaryButton}" Command="{Binding CreateLicenseCommand}" VerticalAlignment="Bottom" Margin="10,0,0,0" />
+                                        </StackPanel>
+                                        <Border Background="#101A14" BorderBrush="#2C4A3A" BorderThickness="1" CornerRadius="9" Padding="14" Margin="0,12,0,0" Visibility="{Binding HasNewKey, Converter={StaticResource BoolToVisibility}}">
+                                            <StackPanel>
+                                                <TextBlock Text="NEW ACTIVATION KEY - SHOWN ONCE" Style="{StaticResource LabelText}" Foreground="{StaticResource LimeBrush}" />
+                                                <TextBlock Text="{Binding NewKeyText}" FontFamily="Consolas" FontSize="20" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding NewKeyInfo}" Style="{StaticResource SmallText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                    <Button Content="Copy key" Style="{StaticResource SecondaryButton}" Command="{Binding CopyNewKeyCommand}" Margin="0,0,8,0" />
+                                                    <Button Content="Dismiss" Style="{StaticResource GhostButton}" Command="{Binding DismissNewKeyCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding LicenseKeys}" Margin="0,10,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#0B0B0D" BorderBrush="{StaticResource BorderSoftBrush}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,6" Padding="10,7">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel>
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="{Binding KeyDisplay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                                                                    <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource SmallText}" Margin="9,0,0,0" Foreground="{Binding StatusTone, Converter={StaticResource ToneToBrush}}" VerticalAlignment="Center" />
+                                                                </StackPanel>
+                                                                <TextBlock Style="{StaticResource SmallText}" Margin="0,2,0,0">
+                                                                    <Run Text="{Binding DurationLabel, Mode=OneWay}" /><Run Text="  |  Created " /><Run Text="{Binding CreatedText, Mode=OneWay}" /><Run Text="  |  Expires " /><Run Text="{Binding ExpiresText, Mode=OneWay}" />
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                            <Button Grid.Column="1" Content="Revoke" Style="{StaticResource GhostButton}" Padding="8,4" Command="{Binding DataContext.StaffWorkspace.RevokeLicenseCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Visibility="{Binding IsRevocable, Converter={StaticResource BoolToVisibility}}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Expander Tag="Audit log (local development store)" Margin="0,4,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Short-lived local audit of staff actions. Passwords, plaintext scan codes, and plaintext license keys are never written to the audit log." Style="{StaticResource SmallText}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                                        <ItemsControl ItemsSource="{Binding AuditEntries}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Line}" Style="{StaticResource MonoText}" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,3" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- PARTICIPANT: REPORT SENT -->
+                        <ScrollViewer x:Name="ReportSentScrollViewer" Style="{StaticResource PageScroll}" Visibility="{Binding IsReportSentPage, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel MaxWidth="820" HorizontalAlignment="Stretch" Margin="28,32,28,32">
+                                <Border Style="{StaticResource Card}" Padding="28">
+                                    <StackPanel>
+                                        <TextBlock Text="WTX PC CHECKER  |  CONSENTED ROBLOX SCAN" Style="{StaticResource LabelText}" Foreground="{StaticResource AccentBrush}" />
+                                        <TextBlock Text="Scan report" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold" Margin="0,8,0,8" />
+                                        <TextBlock Text="{Binding ParticipantCaseTitle}" Style="{StaticResource CardTitle}" />
+                                        <Border Style="{StaticResource Badge}" Background="{Binding ParticipantResultTone, Converter={StaticResource ToneToBrush}, ConverterParameter=soft}" BorderBrush="{Binding ParticipantResultTone, Converter={StaticResource ToneToBrush}}" BorderThickness="1" Margin="0,12,0,0" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding ParticipantResultTitle}" FontSize="12" Foreground="{Binding ParticipantResultTone, Converter={StaticResource ToneToBrush}}" FontWeight="SemiBold" />
+                                        </Border>
+                                        <TextBlock Text="{Binding ParticipantResultDetail}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                                        <Border Style="{StaticResource InnerPanel}" Margin="0,16,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="REPORT SUMMARY" Style="{StaticResource LabelText}" />
+                                                <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" TextWrapping="Wrap">
+                                                    <Run Text="Coverage status: " FontWeight="SemiBold" /><Run Text="{Binding ScanStatusLabel, Mode=OneWay}" /><Run Text="  |  Findings: " /><Run Text="{Binding Findings.Count, Mode=OneWay}" /><Run Text="  |  Files checked: " /><Run Text="{Binding FilesCheckedText, Mode=OneWay}" /><Run Text="  |  Inaccessible locations: " /><Run Text="{Binding InaccessibleCountText, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding ScanSummaryText}" Style="{StaticResource SmallText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="A completed scan does not prove this PC is clean. A scan cannot detect every executor, script, injection method, or malware sample. Staff review the report with its coverage limitations." Style="{StaticResource SmallText}" Margin="0,14,0,0" TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                            <Button Content="Exit WTX PC CHECKER" Style="{StaticResource PrimaryButton}" Click="Close_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
                     </Grid>
                     <Border Grid.Row="2" Background="#08080A" BorderBrush="{StaticResource BorderSoftBrush}" BorderThickness="0,1,0,0" Padding="18,10"
                             Visibility="{Binding IsScanPage, Converter={StaticResource BoolToVisibility}}">
@@ -1692,7 +2019,8 @@
                                 <TextBlock Text="{Binding SelectedScopeSummary}" Style="{StaticResource SmallText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedRootsDisplay}" />
                             </StackPanel>
                             <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="Start Scan" Style="{StaticResource PrimaryButton}" Command="{Binding StartScanCommand}" Margin="0,0,8,0" AutomationProperties.Name="Start Scan" />
+                                <Button Content="Start Scan" Style="{StaticResource PrimaryButton}" Command="{Binding StartScanCommand}" Margin="0,0,8,0" AutomationProperties.Name="Start Scan"
+                                        Visibility="{Binding ShowStaffChrome, Converter={StaticResource BoolToVisibility}}" />
                                 <Button Content="Pause" Style="{StaticResource SecondaryButton}" Command="{Binding PauseScanCommand}" Margin="0,0,8,0"
                                         Visibility="{Binding ScanActivityActive, Converter={StaticResource BoolToVisibility}}" />
                                 <Button Content="Resume" Style="{StaticResource PrimaryButton}" Command="{Binding ResumeScanCommand}" Margin="0,0,8,0"
@@ -1702,6 +2030,121 @@
                             </WrapPanel>
                         </Grid>
                     </Border>
+                </Grid>
+
+                <!-- AUTH / PARTICIPANT FLOW OVERLAY -->
+                <Grid Grid.ColumnSpan="2" Visibility="{Binding Auth.IsFlowActive, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.Background>
+                        <RadialGradientBrush Center="0.5,0.3" GradientOrigin="0.5,0.3" RadiusX="0.8" RadiusY="0.8">
+                            <GradientStop Color="#16222E" Offset="0" />
+                            <GradientStop Color="#050506" Offset="0.72" />
+                        </RadialGradientBrush>
+                    </Grid.Background>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <Border MaxWidth="780" Margin="28" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#0E0E11" BorderBrush="#3A3A40" BorderThickness="1" CornerRadius="18" Padding="34,30,34,30">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="Assets/logo-512.png" Width="64" Height="64" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="WTX PC CHECKER" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" />
+                                        <TextBlock Text="Made by WTX DEVELOPMENT" Style="{StaticResource SmallText}" />
+                                        <TextBlock Text="Roblox PC checks  |  Premium" Style="{StaticResource SmallText}" Foreground="{StaticResource AccentBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <Border Background="#101A24" BorderBrush="#2C4A5A" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,18,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Auth.BackendModeLabel}" Style="{StaticResource LabelText}" Foreground="{StaticResource AccentBrush}" />
+                                        <TextBlock Text="{Binding Auth.BackendModeDescription}" Style="{StaticResource SmallText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- STAFF SIGN IN -->
+                                <StackPanel Visibility="{Binding Auth.IsStaffLogin, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Staff sign in" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" Margin="0,22,0,6" />
+                                    <TextBlock Text="Sign in with a staff account to create scan cases, issue single-use codes, and review consented reports." Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="Username" Style="{StaticResource SmallText}" Margin="0,16,0,0" />
+                                    <TextBox Text="{Binding Auth.Username, UpdateSourceTrigger=PropertyChanged}" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="10,8" Margin="0,4,0,0" AutomationProperties.Name="Staff username" />
+                                    <TextBlock Text="Password" Style="{StaticResource SmallText}" Margin="0,10,0,0" />
+                                    <PasswordBox x:Name="LoginPasswordBox" PasswordChanged="LoginPasswordBox_PasswordChanged" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="10,8" Margin="0,4,0,0" AutomationProperties.Name="Staff password" />
+                                    <TextBlock Text="{Binding Auth.ErrorText}" Style="{StaticResource SmallText}" Foreground="{StaticResource RedBrush}" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="{Binding Auth.HasError, Converter={StaticResource BoolToVisibility}}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                        <Button Content="Sign in" Style="{StaticResource PrimaryButton}" Command="{Binding Auth.SignInCommand}" Margin="0,0,10,0" />
+                                        <Button Content="I have a scan code" Style="{StaticResource SecondaryButton}" Command="{Binding Auth.ShowScanCodeCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- OWNER SETUP -->
+                                <StackPanel Visibility="{Binding Auth.IsOwnerSetup, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Create the owner account" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" Margin="0,22,0,6" />
+                                    <TextBlock Text="No staff account exists on this PC yet. Create the owner account for local development mode. There is no default password, and the password hash stays on this device." Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="Owner username" Style="{StaticResource SmallText}" Margin="0,16,0,0" />
+                                    <TextBox Text="{Binding Auth.Username, UpdateSourceTrigger=PropertyChanged}" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="10,8" Margin="0,4,0,0" AutomationProperties.Name="Owner username" />
+                                    <TextBlock Text="Password (min 8 characters)" Style="{StaticResource SmallText}" Margin="0,10,0,0" />
+                                    <PasswordBox x:Name="SetupPasswordBox" PasswordChanged="SetupPasswordBox_PasswordChanged" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="10,8" Margin="0,4,0,0" AutomationProperties.Name="Owner password" />
+                                    <TextBlock Text="Confirm password" Style="{StaticResource SmallText}" Margin="0,10,0,0" />
+                                    <PasswordBox x:Name="SetupConfirmPasswordBox" PasswordChanged="SetupConfirmPasswordBox_PasswordChanged" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="10,8" Margin="0,4,0,0" AutomationProperties.Name="Confirm owner password" />
+                                    <TextBlock Text="{Binding Auth.ErrorText}" Style="{StaticResource SmallText}" Foreground="{StaticResource RedBrush}" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="{Binding Auth.HasError, Converter={StaticResource BoolToVisibility}}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                        <Button Content="Create owner account" Style="{StaticResource PrimaryButton}" Command="{Binding Auth.SetupOwnerCommand}" Margin="0,0,10,0" />
+                                        <Button Content="I have a scan code" Style="{StaticResource SecondaryButton}" Command="{Binding Auth.ShowScanCodeCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- PARTICIPANT SCAN CODE -->
+                                <StackPanel Visibility="{Binding Auth.IsScanCode, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Enter your scan code" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" Margin="0,22,0,6" />
+                                    <TextBlock Text="Staff will give you a short-lived, single-use code for your Roblox scan case. You do not need staff credentials. Nothing is collected until you read the notice and consent." Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="Scan code" Style="{StaticResource SmallText}" Margin="0,16,0,0" />
+                                    <TextBox Text="{Binding Auth.Code, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" FontSize="20" CharacterCasing="Upper" MaxLength="12" Background="#0B0B0D" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderSoftBrush}" Padding="10,8" Margin="0,4,0,0" AutomationProperties.Name="Scan code" />
+                                    <TextBlock Text="{Binding Auth.ErrorText}" Style="{StaticResource SmallText}" Foreground="{StaticResource RedBrush}" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="{Binding Auth.HasError, Converter={StaticResource BoolToVisibility}}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                        <Button Content="Continue" Style="{StaticResource PrimaryButton}" Command="{Binding Auth.VerifyCodeCommand}" Margin="0,0,10,0" />
+                                        <Button Content="Back to staff sign in" Style="{StaticResource SecondaryButton}" Command="{Binding Auth.ShowStaffLoginCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- PARTICIPANT CONSENT -->
+                                <StackPanel Visibility="{Binding Auth.IsConsent, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Consent to the Roblox scan" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" Margin="0,22,0,6" />
+                                    <TextBlock Text="{Binding Auth.ConsentCaseTitle}" Style="{StaticResource CardTitle}" />
+                                    <Border Style="{StaticResource InnerPanel}" Margin="0,12,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="WHAT WILL BE CHECKED" Style="{StaticResource LabelText}" />
+                                            <TextBlock Text="{Binding Auth.ConsentScopeText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource InnerPanel}" Margin="0,8,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="REPORT FIELDS, WHO CAN VIEW, RETENTION, DELETION" Style="{StaticResource LabelText}" />
+                                            <TextBlock Text="{Binding Auth.ConsentPrivacyText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource InnerPanel}" Margin="0,8,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="LIMITS" Style="{StaticResource LabelText}" />
+                                            <TextBlock Text="{Binding Auth.ConsentLimitsText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="{Binding Auth.ErrorText}" Style="{StaticResource SmallText}" Foreground="{StaticResource RedBrush}" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="{Binding Auth.HasError, Converter={StaticResource BoolToVisibility}}" />
+                                    <CheckBox IsChecked="{Binding Auth.ConsentChecked, Mode=TwoWay}" Margin="0,14,0,0" Content="I have read the scan scope and privacy notice and I consent to the scan and the report being sent to staff." FontWeight="SemiBold" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                        <Button Content="Start scan" Style="{StaticResource PrimaryButton}" Command="{Binding Auth.StartConsentCommand}" Margin="0,0,10,0" />
+                                        <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Command="{Binding Auth.CancelConsentCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <Border Style="{StaticResource Divider}" Margin="0,20,0,14" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource GhostButton}" Command="{Binding OpenDiscordCommand}" Content="Buy Premium / Discord" Margin="0,0,12,0" ToolTip="Premium is arranged manually through the WTX Discord #buy-here channel." />
+                                    <TextBlock Style="{StaticResource SmallText}" VerticalAlignment="Center">
+                                        <Run Text="Website: " Foreground="{StaticResource TextMutedBrush}" />
+                                        <Run Text="{Binding WebsiteStatus, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
                 </Grid>
             </Grid>
         </Grid>

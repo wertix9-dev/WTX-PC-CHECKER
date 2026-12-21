@@ -101,12 +101,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _defenderCurrentRoot = string.Empty;
     private bool _scanRobloxExecutables = true;
     private bool _scanLuaScripts = true;
-    private bool _scanMinecraftJars = true;
-    private bool _detectMinecraftCheatIndicators = true;
     private bool _includeWindowsSecurity = true;
     private bool _isPaused;
     private ScanPauseController? _pauseController;
-    private ScanProfileKind _activeProfileKind = ScanProfileKind.Full;
+    private ScanProfileKind _activeProfileKind = ScanProfileKind.Roblox;
     private ScanProfileOption? _selectedProfileOption;
     private bool _applyingProfilePreset;
     private bool _suppressProfilePresetOnPageChange;
@@ -116,6 +114,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _archiveTruncationNote = string.Empty;
     private string _scanConfigurationSummary = string.Empty;
 
+    private readonly LocalStaffBackend _staffBackend = new();
+    private StaffAccount? _staffAccount;
+    private bool _isAuthenticated;
+    private bool _isStaffMode;
+    private bool _isParticipantMode;
+    private string _participantCaseId = string.Empty;
+    private string _participantCaseTitle = string.Empty;
+    private string _participantResultTitle = string.Empty;
+    private string _participantResultDetail = string.Empty;
+    private string _participantResultTone = "Neutral";
+    private bool _activityFindingsAdded;
+    private bool _referenceLimitationAdded;
+
     public MainViewModel(AppSettings settings, string? startupWarning, UpdateCheckOutcome? startupUpdate)
     {
         Settings = settings;
@@ -123,34 +134,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _scanEngine = new ScanEngine(_indicators);
         _securityService = new SecurityStatusService(_indicators);
         _updateService = new UpdateService(_updateConfiguration);
+        Auth = new AuthViewModel(_staffBackend, OnStaffAuthenticated, OnParticipantConsentGiven);
 
         NavigationItems =
         [
             new NavigationItem("dashboard", "Dashboard", "M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z"),
+            new NavigationItem("cases", "Scan Cases & Reports", "M4,4 H20 V20 H4 Z M8,9 H16 M8,13 H16 M8,17 H12"),
             new NavigationItem("roblox", "Roblox PC Check", "M5,5 H19 V19 H5 Z M8,8 H16 V16 H8 Z M9,3 L9,6 M15,3 L15,6 M9,18 L9,21 M15,18 L15,21"),
-            new NavigationItem("minecraft", "Minecraft PC Check", "M12,3 L20,7 V17 L12,21 L4,17 V7 Z M4,7 L12,11 L20,7 M12,11 V21 M8,5 L16,9"),
-            new NavigationItem("full", "Full PC Check", "M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z M8,12 L11,15 L16,9"),
-            new NavigationItem("profiles", "Game Scan Profiles", "M4,4 H9 V9 H4 Z M15,4 H20 V9 H15 Z M4,15 H9 V20 H4 Z M15,15 H20 V20 H15 Z"),
             new NavigationItem("inspector", "Roblox Process Inspector", "M4,12 H8 L10,6 L14,18 L16,12 H20 M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3"),
-            new NavigationItem("security", "Cybersecurity Center", "M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z M12,8 V13 M12,16 V16.2"),
-            new NavigationItem("cleaner", "PC Cleaner", "M4,7 H20 M9,7 V4 H15 V7 M6,7 L7,21 H17 L18,7 M10,11 V17 M14,11 V17"),
             new NavigationItem("settings", "Settings", "M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M5,5 L7,7 M17,17 L19,19 M19,5 L17,7 M7,17 L5,19"),
             new NavigationItem("about", "About", "M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M12,11 V16 M12,8 V8.1")
         ];
 
         ProfileOptions =
         [
-            new ScanProfileOption(ScanProfileKind.Roblox, "Roblox Scan", "Focus on Roblox executor indicators, related components, and Lua scripts in selected locations."),
-            new ScanProfileOption(ScanProfileKind.Minecraft, "Minecraft Scan", "Focus on Minecraft JAR/mod archives, known cheat-client indicators, and selected game or launcher folders."),
-            new ScanProfileOption(ScanProfileKind.Quick, "Quick Scan", "Review common user and game locations without scanning full drives, plus basic Windows security status."),
-            new ScanProfileOption(ScanProfileKind.Full, "Full PC Scan", "Combine Roblox, Minecraft, and Windows checks across selected drives and locations."),
-            new ScanProfileOption(ScanProfileKind.Custom, "Custom Folder Scan", "Scan only the folders you add, with the categories you select.")
+            new ScanProfileOption(ScanProfileKind.Roblox, "Roblox Scan", "Focus on Roblox installation and user folders, executor/loader indicators, client integrity, Lua script context, and Roblox-related system activity."),
+            new ScanProfileOption(ScanProfileKind.Custom, "Custom Folder Scan", "Scan only the folders you add, with Roblox-focused checks applied to those folders.")
         ];
-        _selectedProfileOption = ProfileOptions.First(p => p.Kind == ScanProfileKind.Full);
+        _selectedProfileOption = ProfileOptions.First(p => p.Kind == ScanProfileKind.Roblox);
 
-        GameProfiles = new ObservableCollection<GameProfile>(GameProfileCatalog.Create());
-        foreach (var profile in GameProfiles)
-            profile.PropertyChanged += (_, _) => RaiseGameProfileProperties();
+        GameProfiles = [];
 
         LoadCommonFolders();
         LoadGameFolders();
@@ -159,10 +162,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         [
             new FindingFilterOption("all", "All"),
             new FindingFilterOption("roblox", "Roblox"),
-            new FindingFilterOption("minecraft", "Minecraft"),
-            new FindingFilterOption("known", "Known cheat"),
+            new FindingFilterOption("known", "Confirmed"),
             new FindingFilterOption("suspicious", "Suspicious"),
-            new FindingFilterOption("unknown", "Unknown / mods"),
+            new FindingFilterOption("unknown", "Warning / unknown"),
+            new FindingFilterOption("integrity", "Integrity / unable"),
+            new FindingFilterOption("activity", "Activity"),
             new FindingFilterOption("malware", "Malware")
         ];
         _selectedFilter = FindingFilters[0];
@@ -241,7 +245,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         CancelInspectionCommand = new RelayCommand(CancelInspection, () => IsInspecting);
         OpenModuleLocationCommand = new RelayCommand<RobloxModuleInfo>(OpenModuleLocation);
         MarkFindingExpectedCommand = new RelayCommand<ScanFinding>(f => SetFindingReview(f, FindingReviewState.Expected));
-        MarkFindingNotRelevantCommand = new RelayCommand<ScanFinding>(f => SetFindingReview(f, FindingReviewState.NotRelevant));
+        MarkFindingReviewedCommand = new RelayCommand<ScanFinding>(f => SetFindingReview(f, FindingReviewState.Reviewed));
+        SignOutCommand = new RelayCommand(SignOutStaff);
+        SignOutCommand.RaiseCanExecuteChanged();
         MarkFindingNeedsReviewCommand = new RelayCommand<ScanFinding>(f => SetFindingReview(f, FindingReviewState.NeedsReview));
         ExportReportCommand = new AsyncRelayCommand(ExportReportAsync, () => HasScanOutcome && !IsBusy);
         ScanCleanerCommand = new AsyncRelayCommand(ScanCleanerAsync, () => !IsCleanerScanning && !IsBusy);
@@ -250,13 +256,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SetUpdateIntervalCommand = new RelayCommand<string?>(SetUpdateInterval);
         QuickPresetCommand = new RelayCommand(() => ApplyProfilePreset(ScanProfileKind.Quick, updatePage: true, resetSelections: true));
         GamingPresetCommand = new RelayCommand(ApplyGamingPreset);
-        FullPresetCommand = new RelayCommand(() => { ApplyProfilePreset(ScanProfileKind.Full, updatePage: true, resetSelections: true); CurrentPageKey = "full"; });
+        FullPresetCommand = new RelayCommand(() => { ApplyProfilePreset(ScanProfileKind.Roblox, updatePage: true, resetSelections: true); CurrentPageKey = "roblox"; });
         NavigateCommand = new RelayCommand<string?>(Navigate);
         NavigateScanCommand = new RelayCommand(OpenScanWorkspace);
         NavigateSettingsCommand = new RelayCommand(() => Navigate("settings"));
         StartFullScanSetupCommand = new RelayCommand(OpenFullScanSetup);
         RefreshUpdateConfigurationState();
-        ApplyProfilePreset(ScanProfileKind.Full, updatePage: false);
+        ApplyProfilePreset(ScanProfileKind.Roblox, updatePage: false);
         InstallUpdateCommand.RaiseCanExecuteChanged();
         SystemParameters.StaticPropertyChanged += SystemParameters_StaticPropertyChanged;
     }
@@ -310,7 +316,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand CancelInspectionCommand { get; }
     public RelayCommand<RobloxModuleInfo> OpenModuleLocationCommand { get; }
     public RelayCommand<ScanFinding> MarkFindingExpectedCommand { get; }
-    public RelayCommand<ScanFinding> MarkFindingNotRelevantCommand { get; }
+    public RelayCommand<ScanFinding> MarkFindingReviewedCommand { get; }
+    public RelayCommand SignOutCommand { get; }
+    public AuthViewModel Auth { get; }
+    public StaffWorkspaceViewModel? StaffWorkspace { get; private set; }
+    public string StaffActorLine => _staffAccount is null ? "Not signed in" : $"{_staffAccount.Username}  |  {_staffAccount.RoleLabel}";
     public RelayCommand<ScanFinding> MarkFindingNeedsReviewCommand { get; }
     public AsyncRelayCommand ExportReportCommand { get; }
     public AsyncRelayCommand ScanCleanerCommand { get; }
@@ -339,11 +349,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(IsInspectorPage));
             OnPropertyChanged(nameof(IsSecurityCenterPage));
             OnPropertyChanged(nameof(IsCleanerPage));
+            OnPropertyChanged(nameof(IsCasesPage));
+            OnPropertyChanged(nameof(IsReportSentPage));
             OnPropertyChanged(nameof(CurrentPageTitle));
             OnPropertyChanged(nameof(CurrentPageSubtitle));
 
-            if (!_suppressProfilePresetOnPageChange &&
-                (value == "roblox" || value == "minecraft" || value == "full"))
+            if (!_suppressProfilePresetOnPageChange && value == "roblox")
             {
                 ApplyProfilePreset(ScanProfileKindForPage(value), updatePage: false, resetSelections: true);
             }
@@ -351,24 +362,66 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     public bool IsDashboardPage => CurrentPageKey == "dashboard";
-    public bool IsScanPage => CurrentPageKey is "roblox" or "minecraft" or "full";
+    public bool IsScanPage => CurrentPageKey == "roblox";
+    public bool IsCasesPage => CurrentPageKey == "cases";
+    public bool IsReportSentPage => CurrentPageKey == "report-sent";
     public bool IsSettingsPage => CurrentPageKey == "settings";
     public bool IsAboutPage => CurrentPageKey == "about";
-    public bool IsProfilesPage => CurrentPageKey == "profiles";
+    public bool IsProfilesPage => false;
     public bool IsInspectorPage => CurrentPageKey == "inspector";
-    public bool IsSecurityCenterPage => CurrentPageKey == "security";
-    public bool IsCleanerPage => CurrentPageKey == "cleaner";
+    public bool IsSecurityCenterPage => false;
+    public bool IsCleanerPage => false;
+
+    public bool IsAuthenticated
+    {
+        get => _isAuthenticated;
+        private set
+        {
+            if (SetProperty(ref _isAuthenticated, value)) OnPropertyChanged(nameof(ShowStaffChrome));
+        }
+    }
+
+    public bool IsStaffMode
+    {
+        get => _isStaffMode;
+        private set
+        {
+            if (SetProperty(ref _isStaffMode, value)) OnPropertyChanged(nameof(ShowStaffChrome));
+        }
+    }
+
+    public bool IsParticipantMode => _isParticipantMode;
+    public bool ShowStaffChrome => IsAuthenticated && IsStaffMode;
+
+    public string ParticipantCaseTitle => _participantCaseTitle;
+    public string ParticipantResultTitle
+    {
+        get => _participantResultTitle;
+        private set => SetProperty(ref _participantResultTitle, value);
+    }
+    public string ParticipantResultDetail
+    {
+        get => _participantResultDetail;
+        private set => SetProperty(ref _participantResultDetail, value);
+    }
+    public string ParticipantResultTone
+    {
+        get => _participantResultTone;
+        private set => SetProperty(ref _participantResultTone, value);
+    }
+    public bool IsLocalDevelopmentMode => BackendMode.IsLocalDevelopment;
+    public string BackendModeLabel => BackendMode.ModeLabel;
+    public string BackendModeDescription => BackendMode.Description;
 
     public string CurrentPageTitle => IsScanPage
         ? ActiveProfileTitle
         : CurrentPageKey switch
         {
+            "cases" => "Scan Cases & Reports",
             "settings" => "Settings",
             "about" => "About",
-            "profiles" => "Game Scan Profiles",
             "inspector" => "Roblox Process Inspector",
-            "security" => "Cybersecurity Center",
-            "cleaner" => "PC Cleaner",
+            "report-sent" => "Scan Report",
             _ => "Dashboard"
         };
 
@@ -376,38 +429,36 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ? ActiveProfileDescription
         : CurrentPageKey switch
         {
-            "settings" => "Updates, motion, licensing, and local preferences.",
+            "cases" => "Create single-use scan codes, review reports, and manage local staff access. Local development mode stores data on this PC only.",
+            "settings" => "Updates, motion, and local preferences.",
             "about" => "Purpose, privacy, detection limits, licensing, and update configuration.",
-            "profiles" => "Selectable game profiles with honest support status. Only profiles with real local checks are marked Supported.",
             "inspector" => "Read-only review of the official Roblox client and its loaded modules. Windows only, no memory inspection.",
-            "security" => "Windows Security status, privacy guidance, and safety recommendations you control.",
-            "cleaner" => "A reviewed preview of candidate temporary files. Nothing is removed without explicit confirmation.",
-            _ => "A local, honest check of this PC."
+            "report-sent" => "The consented Roblox scan result delivered to staff.",
+            _ => "Roblox-focused local PC check. Findings are review indicators, not proof."
         };
 
     public void Navigate(string? key)
     {
-        if (key is "dashboard" or "roblox" or "minecraft" or "full" or "profiles" or "inspector"
-            or "security" or "cleaner" or "settings" or "about")
-        {
-            CurrentPageKey = key;
-            if (key == "inspector" && RobloxProcesses.Count == 0 && !IsInspecting)
-                RefreshRobloxProcesses();
-        }
+        if (!IsAuthenticated) return;
+        var allowed = IsStaffMode
+            ? new[] { "dashboard", "cases", "roblox", "inspector", "settings", "about" }
+            : new[] { "roblox" };
+        if (key is null || !allowed.Contains(key)) return;
+        CurrentPageKey = key;
+        if (key == "inspector" && RobloxProcesses.Count == 0 && !IsInspecting)
+            RefreshRobloxProcesses();
     }
 
     private static ScanProfileKind ScanProfileKindForPage(string key) => key switch
     {
         "roblox" => ScanProfileKind.Roblox,
-        "minecraft" => ScanProfileKind.Minecraft,
-        _ => ScanProfileKind.Full
+        _ => ScanProfileKind.Custom
     };
 
     private static string PageKeyForProfile(ScanProfileKind kind) => kind switch
     {
         ScanProfileKind.Roblox => "roblox",
-        ScanProfileKind.Minecraft => "minecraft",
-        _ => "full"
+        _ => "roblox"
     };
 
     public ScanProfileOption? SelectedProfile
@@ -420,22 +471,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged();
             ApplyProfilePreset(
                 value.Kind,
-                updatePage: value.Kind is ScanProfileKind.Roblox or ScanProfileKind.Minecraft or ScanProfileKind.Full,
+                updatePage: true,
                 resetSelections: true);
         }
     }
 
     public ScanProfileKind ActiveProfileKind => _activeProfileKind;
-    public string ActiveProfileTitle => _selectedProfileOption?.Label ?? "Full PC Scan";
-    public string ActiveProfileDescription => _selectedProfileOption?.Description ?? "Review this PC locally.";
-    public string ActiveProfileShortTitle => _activeProfileKind switch
-    {
-        ScanProfileKind.Roblox => "Roblox check",
-        ScanProfileKind.Minecraft => "Minecraft check",
-        ScanProfileKind.Quick => "Quick check",
-        ScanProfileKind.Custom => "Custom folder check",
-        _ => "Full PC check"
-    };
+    public string ActiveProfileTitle => _selectedProfileOption?.Label ?? "Roblox Scan";
+    public string ActiveProfileDescription => _selectedProfileOption?.Description ?? "Review Roblox-related locations on this PC.";
+    public string ActiveProfileShortTitle => _activeProfileKind == ScanProfileKind.Custom ? "Custom folder check" : "Roblox check";
 
     public void ApplyProfilePreset(ScanProfileKind kind, bool updatePage, bool resetSelections = true)
     {
@@ -443,8 +487,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _applyingProfilePreset = true;
         try
         {
-            _activeProfileKind = kind;
-            _selectedProfileOption = ProfileOptions.FirstOrDefault(p => p.Kind == kind) ?? _selectedProfileOption;
+            _activeProfileKind = kind == ScanProfileKind.Custom ? ScanProfileKind.Custom : ScanProfileKind.Roblox;
+            _selectedProfileOption = ProfileOptions.FirstOrDefault(p => p.Kind == _activeProfileKind) ?? _selectedProfileOption;
             OnPropertyChanged(nameof(SelectedProfile));
             OnPropertyChanged(nameof(ActiveProfileKind));
             OnPropertyChanged(nameof(ActiveProfileTitle));
@@ -453,7 +497,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(CurrentPageTitle));
             OnPropertyChanged(nameof(CurrentPageSubtitle));
 
-            if (updatePage && (kind == ScanProfileKind.Roblox || kind == ScanProfileKind.Minecraft || kind == ScanProfileKind.Full))
+            if (updatePage)
             {
                 _suppressProfilePresetOnPageChange = true;
                 CurrentPageKey = PageKeyForProfile(kind);
@@ -479,24 +523,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyGamingPreset()
     {
-        ApplyProfilePreset(ScanProfileKind.Full, updatePage: false, resetSelections: false);
+        ApplyProfilePreset(ScanProfileKind.Roblox, updatePage: false, resetSelections: true);
         ScanRobloxExecutables = true;
         ScanLuaScripts = true;
-        ScanMinecraftJars = true;
-        DetectMinecraftCheatIndicators = true;
+        ScanMinecraftJars = false;
+        DetectMinecraftCheatIndicators = false;
         IncludeWindowsSecurity = true;
         foreach (var drive in Drives) drive.IsSelected = false;
-        foreach (var location in CommonFolders) location.IsSelected = true;
-        foreach (var location in GameFolders) location.IsSelected = true;
+        foreach (var location in GameFolders) location.IsSelected = location.Kind == ScanLocationKind.Roblox;
         RaiseScopeProperties();
         RaiseScanConfigurationProperties();
-        CurrentPageKey = "full";
+        CurrentPageKey = "roblox";
     }
 
     public void OpenFullScanSetup()
     {
-        ApplyProfilePreset(ScanProfileKind.Full, updatePage: true, resetSelections: true);
-        CurrentPageKey = "full";
+        ApplyProfilePreset(ScanProfileKind.Roblox, updatePage: true, resetSelections: true);
     }
 
     public bool HasNotice => _hasNotice;
@@ -531,17 +573,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool LicensingConfigured => EditionInfo.LicensingConfigured;
     public string LicensingStatus => EditionInfo.LicensingConfigured
         ? "Licensing service configured."
-        : "Licensing is not configured in this build. Premium is arranged manually through the WTX Discord, and no license server, payment, or device fingerprint is used here.";
+        : "No production licensing server is configured. The single Premium edition uses local development mode: the owner can issue and revoke hashed activation keys, and staff/report data stays on this PC. Purchases are arranged manually through the WTX Discord #buy-here channel. No payment processing or device fingerprint is used.";
     public string DeveloperPanelStatus => EditionInfo.LicensingConfigured
-        ? "Developer Panel available to authorized staff."
-        : "Developer Panel is not available in this build because no licensing backend, authentication, or hosting is configured. No default admin credentials exist.";
+        ? "Staff workspace available to authorized staff."
+        : "The staff workspace is available in local development mode with owner/staff sign-in and role checks on the local store. Production backend authorization, MFA, and remote licensing still require a deployed server. There are no default admin credentials.";
 
     private void OpenDeveloperPanel()
     {
-        MessageDialog.Show(Owner, "Developer Panel",
-            "The Developer Panel requires a configured licensing backend with secure authentication, role-based access, and multi-factor authentication. " +
-            "None is configured in this build, so the panel is intentionally unavailable rather than simulated.",
-            "OK", null, warning: true);
+        if (IsStaffMode)
+        {
+            Navigate("cases");
+            return;
+        }
+
+        MessageDialog.Show(Owner, "Staff workspace",
+            "The staff workspace is protected by sign-in. Sign in with an owner or staff account to create scan cases, issue codes, and review consented reports. " +
+            "In local development mode these accounts and reports are stored only on this PC.",
+            "OK", null);
     }
 
     private void OpenDiscord()
@@ -637,9 +685,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         foreach (var location in CommonFolders) location.PropertyChanged -= LocationOnPropertyChanged;
         CommonFolders.Clear();
-        AddLocation(CommonFolders, "Downloads", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads", ScanLocationKind.Common);
-        AddLocation(CommonFolders, "Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), ScanLocationKind.Common);
-        AddLocation(CommonFolders, "Temporary files", Path.GetTempPath(), ScanLocationKind.Common);
         RaiseScopeProperties();
     }
 
@@ -647,29 +692,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         foreach (var location in GameFolders) location.PropertyChanged -= LocationOnPropertyChanged;
         GameFolders.Clear();
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         AddLocation(GameFolders, "Roblox installation and versions", Path.Combine(localAppData, "Roblox"), ScanLocationKind.Roblox);
         AddLocation(GameFolders, "Roblox user folder", Path.Combine(userProfile, "Roblox"), ScanLocationKind.Roblox);
-        AddLocation(GameFolders, "Minecraft .minecraft folder", Path.Combine(appData, ".minecraft"), ScanLocationKind.Minecraft);
-        AddLocation(GameFolders, "Prism Launcher instances", Path.Combine(appData, "PrismLauncher", "instances"), ScanLocationKind.Minecraft);
-        AddLocation(GameFolders, "Modrinth launcher profiles", Path.Combine(appData, "ModrinthApp", "profiles"), ScanLocationKind.Minecraft);
-        AddLocation(GameFolders, "MultiMC instances", Path.Combine(appData, "MultiMC", "instances"), ScanLocationKind.Minecraft);
-        AddLocation(GameFolders, "ATLauncher instances", Path.Combine(appData, "ATLauncher", "instances"), ScanLocationKind.Minecraft);
-        AddLocation(GameFolders, "CurseForge instances", Path.Combine(userProfile, "curseforge", "minecraft", "Instances"), ScanLocationKind.Minecraft);
-        AddLocation(GameFolders, "Technic Launcher modpacks", Path.Combine(appData, "technic", "modpacks"), ScanLocationKind.Minecraft);
-        AddLocation(GameFolders, "GDLauncher instances", Path.Combine(appData, "GDLauncher", "instances"), ScanLocationKind.Minecraft);
+        AddLocation(GameFolders, "Roblox AppData (Local)", Path.Combine(localAppData, "Roblox"), ScanLocationKind.Roblox);
 
         foreach (var option in GameFolders)
-            option.IsSelected = _activeProfileKind switch
-            {
-                ScanProfileKind.Roblox => option.Kind == ScanLocationKind.Roblox,
-                ScanProfileKind.Minecraft => option.Kind == ScanLocationKind.Minecraft,
-                ScanProfileKind.Quick or ScanProfileKind.Full => true,
-                _ => false
-            };
+            option.IsSelected = _activeProfileKind == ScanProfileKind.Roblox && option.Kind == ScanLocationKind.Roblox;
         RaiseScopeProperties();
     }
 
@@ -771,14 +802,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public bool ScanMinecraftJars
     {
-        get => _scanMinecraftJars;
-        set { if (SetProperty(ref _scanMinecraftJars, value)) RaiseScanConfigurationProperties(); }
+        get => false;
+        set { _ = value; }
     }
 
     public bool DetectMinecraftCheatIndicators
     {
-        get => _detectMinecraftCheatIndicators;
-        set { if (SetProperty(ref _detectMinecraftCheatIndicators, value)) RaiseScanConfigurationProperties(); }
+        get => false;
+        set { _ = value; }
     }
 
     public bool IncludeWindowsSecurity
@@ -787,8 +818,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set { if (SetProperty(ref _includeWindowsSecurity, value)) RaiseScanConfigurationProperties(); }
     }
 
-    public bool HasSelectedFileCategories =>
-        ScanRobloxExecutables || ScanLuaScripts || ScanMinecraftJars || DetectMinecraftCheatIndicators;
+    public bool HasSelectedFileCategories => ScanRobloxExecutables || ScanLuaScripts;
 
     public bool CanStartConfiguredScan => HasSelectedFileCategories
         ? HasScanLocations
@@ -799,10 +829,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get
         {
             var labels = new List<string>();
-            if (ScanRobloxExecutables) labels.Add("Roblox executors and components");
-            if (ScanLuaScripts) labels.Add("Lua script review");
-            if (ScanMinecraftJars) labels.Add("Minecraft JAR/mod review");
-            if (DetectMinecraftCheatIndicators) labels.Add("Known Minecraft cheat indicators");
+            if (ScanRobloxExecutables) labels.Add("Roblox executors, loaders, and client integrity");
+            if (ScanLuaScripts) labels.Add("Lua script context review");
             if (IncludeWindowsSecurity) labels.Add("Windows security overview");
             return labels.Count == 0 ? "No scan categories selected" : string.Join("  |  ", labels);
         }
@@ -813,10 +841,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get
         {
             var categories = new List<string>();
-            if (ScanRobloxExecutables) categories.Add("Roblox executable/library indicators");
-            if (ScanLuaScripts) categories.Add("static Lua script review");
-            if (ScanMinecraftJars) categories.Add("static Minecraft JAR/mod review");
-            if (DetectMinecraftCheatIndicators) categories.Add("known Minecraft cheat indicators");
+            if (ScanRobloxExecutables) categories.Add("Roblox executable, loader, and client-integrity indicators");
+            if (ScanLuaScripts) categories.Add("static Lua script context review");
             if (IncludeWindowsSecurity) categories.Add("Windows security, startup entries, and running processes");
             var categoryText = categories.Count == 0
                 ? "No categories are selected."
@@ -849,26 +875,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyProfileSelections(ScanProfileKind kind)
     {
-        ScanRobloxExecutables = kind is ScanProfileKind.Roblox or ScanProfileKind.Quick or ScanProfileKind.Full or ScanProfileKind.Custom;
-        ScanLuaScripts = kind is ScanProfileKind.Roblox or ScanProfileKind.Quick or ScanProfileKind.Full or ScanProfileKind.Custom;
-        ScanMinecraftJars = kind is ScanProfileKind.Minecraft or ScanProfileKind.Quick or ScanProfileKind.Full or ScanProfileKind.Custom;
-        DetectMinecraftCheatIndicators = ScanMinecraftJars;
+        ScanRobloxExecutables = true;
+        ScanLuaScripts = true;
         IncludeWindowsSecurity = true;
 
         foreach (var drive in Drives)
-            drive.IsSelected = kind == ScanProfileKind.Full && drive.IsFixed;
+            drive.IsSelected = false;
 
         foreach (var location in CommonFolders)
-            location.IsSelected = kind != ScanProfileKind.Custom;
+            location.IsSelected = false;
 
         foreach (var location in GameFolders)
-            location.IsSelected = kind switch
-            {
-                ScanProfileKind.Roblox => location.Kind == ScanLocationKind.Roblox,
-                ScanProfileKind.Minecraft => location.Kind == ScanLocationKind.Minecraft,
-                ScanProfileKind.Quick or ScanProfileKind.Full => true,
-                _ => false
-            };
+            location.IsSelected = kind != ScanProfileKind.Custom && location.Kind == ScanLocationKind.Roblox;
     }
 
     private void RaiseScanConfigurationProperties()
@@ -1147,7 +1165,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (!HasSelectedFileCategories && !IncludeWindowsSecurity)
         {
             MessageDialog.Show(Owner, "Select a scan category",
-                "No scan category is selected. Choose at least one Roblox, Minecraft, or Windows security category before starting.",
+                "No scan category is selected. Choose at least one Roblox or Windows security category before starting.",
                 "OK", null, warning: true);
             return;
         }
@@ -1161,9 +1179,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (!PrivacyDialog.Show(Owner, EffectiveReduceMotion)) return;
+        if (!IsParticipantMode && !PrivacyDialog.Show(Owner, EffectiveReduceMotion)) return;
 
         CloseResultsInternal();
+        _activityFindingsAdded = false;
+        _referenceLimitationAdded = false;
         OpenScanWorkspace();
         CurrentPath = string.Empty;
         ScanElapsedText = "0s";
@@ -1185,15 +1205,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var request = new ScanRequest
         {
             Roots = HasSelectedFileCategories ? roots : [],
-            ScanRobloxExecutables = ScanRobloxExecutables,
-            ScanLuaScripts = ScanLuaScripts,
-            AnalyzeLuaContents = ScanLuaScripts,
-            ScanMinecraftJars = ScanMinecraftJars,
-            DetectMinecraftCheatIndicators = DetectMinecraftCheatIndicators,
-            ReviewMinecraftJars = ScanMinecraftJars,
-            DeepRobloxScan = ScanRobloxExecutables,
+            ScanRobloxExecutables = IsParticipantMode || ScanRobloxExecutables,
+            ScanLuaScripts = IsParticipantMode || ScanLuaScripts,
+            AnalyzeLuaContents = IsParticipantMode || ScanLuaScripts,
+            ScanMinecraftJars = false,
+            DetectMinecraftCheatIndicators = false,
+            ReviewMinecraftJars = false,
+            DeepRobloxScan = IsParticipantMode || ScanRobloxExecutables,
             MaxFindings = 1000,
-            MaxMinecraftReviewFindings = 300
+            MaxMinecraftReviewFindings = 0
         };
 
         var progress = new Progress<ScanProgress>(value =>
@@ -1253,6 +1273,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (outcome is not null && sequence == _scanSequence)
             LoadScanOutcome(outcome);
+
+        if (sequence == _scanSequence && (ScanRobloxExecutables || IsParticipantMode))
+        {
+            AppendRobloxReferenceLimitation();
+            AppendRobloxActivityFindings();
+        }
+
+        if (IsParticipantMode && sequence == _scanSequence)
+            await SubmitParticipantReportAsync();
 
         StartScanCommand.RaiseCanExecuteChanged();
         RunDefenderScanCommand.RaiseCanExecuteChanged();
@@ -1518,8 +1547,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (item is not ScanFinding finding) return false;
         return SelectedFilter.Key switch
         {
-            "executor" => finding.Category == FindingCategory.ExecutorIndicator,
-            "script" => finding.Category == FindingCategory.ScriptReview,
+            "roblox" => finding.Category is FindingCategory.ExecutorIndicator or FindingCategory.ScriptReview
+                or FindingCategory.ClientIntegrity or FindingCategory.ProcessModule or FindingCategory.RobloxActivity,
+            "known" => finding.ReportCategoryLabel == "Confirmed Indicator",
+            "suspicious" => finding.ReportCategoryLabel == "Suspicious",
+            "unknown" => finding.ReportCategoryLabel == "Warning",
+            "integrity" => finding.Category is FindingCategory.ScanIntegrity or FindingCategory.UnableToCheck,
+            "activity" => finding.Category == FindingCategory.RobloxActivity,
             "malware" => finding.Category == FindingCategory.MalwareIndicator,
             _ => true
         };
@@ -2740,8 +2774,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             var needs = Findings.Count(f => f.ReviewState == FindingReviewState.NeedsReview);
             var expected = Findings.Count(f => f.ReviewState == FindingReviewState.Expected);
-            var notRelevant = Findings.Count(f => f.ReviewState == FindingReviewState.NotRelevant);
-            return $"{Findings.Count} finding(s)  |  {needs} need review  |  {expected} expected  |  {notRelevant} not relevant";
+            var reviewed = Findings.Count(f => f.ReviewState == FindingReviewState.Reviewed);
+            return $"{Findings.Count} finding(s)  |  {needs} need review  |  {expected} expected  |  {reviewed} reviewed";
         }
     }
 
@@ -2784,10 +2818,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             foreach (var f in Findings.OrderByDescending(f => f.Risk).ThenBy(f => f.FileName, StringComparer.OrdinalIgnoreCase))
             {
-                builder.AppendLine($"[{f.RiskLabel}] {f.ClassificationLabel} - {f.FileName}");
+                builder.AppendLine($"[{f.ReportCategoryLabel} | {f.RiskLabel}] {f.ClassificationLabel} - {f.FileName}");
                 builder.AppendLine($"  Path: {f.FullPath}");
                 builder.AppendLine($"  Type: {f.FileType}; Size: {f.SizeText}; Modified: {f.ModifiedText}");
-                builder.AppendLine($"  Category: {f.CategoryLabel}; Confidence: {f.ConfidenceLabel}; Review: {f.ReviewLabel}");
+                builder.AppendLine($"  Category: {f.ReportCategoryLabel} ({f.CategoryLabel}); Confidence: {f.ConfidenceLabel}; Review: {f.ReviewLabel}");
                 builder.AppendLine($"  Reason: {f.Explanation}");
                 builder.AppendLine($"  Evidence: {f.Evidence}");
                 builder.AppendLine($"  Detection: {f.DetectionMethod}");
@@ -2828,6 +2862,352 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 $"The report could not be written. {ex.Message}", "OK", null, warning: true);
         }
     }
+
+    private void OnStaffAuthenticated(StaffAccount account)
+    {
+        _staffAccount = account;
+        IsStaffMode = true;
+        _isParticipantMode = false;
+        OnPropertyChanged(nameof(IsParticipantMode));
+        StaffWorkspace = new StaffWorkspaceViewModel(_staffBackend, account);
+        OnPropertyChanged(nameof(StaffWorkspace));
+        OnPropertyChanged(nameof(StaffActorLine));
+        IsAuthenticated = true;
+        CurrentPageKey = "dashboard";
+        OnPropertyChanged(nameof(ShowStaffChrome));
+    }
+
+    private void OnParticipantConsentGiven(string caseId)
+    {
+        _participantCaseId = caseId;
+        _participantCaseTitle = Auth.ConsentCaseTitle;
+        OnPropertyChanged(nameof(ParticipantCaseTitle));
+
+        _staffAccount = null;
+        StaffWorkspace = null;
+        OnPropertyChanged(nameof(StaffWorkspace));
+        OnPropertyChanged(nameof(StaffActorLine));
+        IsStaffMode = false;
+        _isParticipantMode = true;
+        OnPropertyChanged(nameof(IsParticipantMode));
+
+        ScanRobloxExecutables = true;
+        ScanLuaScripts = true;
+        IncludeWindowsSecurity = false;
+        PrepareParticipantScope();
+        _activeProfileKind = ScanProfileKind.Roblox;
+        _selectedProfileOption = ProfileOptions.FirstOrDefault(p => p.Kind == ScanProfileKind.Roblox);
+        OnPropertyChanged(nameof(SelectedProfile));
+        OnPropertyChanged(nameof(ActiveProfileTitle));
+        OnPropertyChanged(nameof(ActiveProfileDescription));
+        OnPropertyChanged(nameof(ActiveProfileShortTitle));
+        OnPropertyChanged(nameof(ScanRobloxExecutables));
+        OnPropertyChanged(nameof(ScanLuaScripts));
+        OnPropertyChanged(nameof(IncludeWindowsSecurity));
+
+        IsAuthenticated = true;
+        _suppressProfilePresetOnPageChange = true;
+        CurrentPageKey = "roblox";
+        _suppressProfilePresetOnPageChange = false;
+        OnPropertyChanged(nameof(ShowStaffChrome));
+        _ = StartScanAsync();
+    }
+
+    private void PrepareParticipantScope()
+    {
+        foreach (var drive in Drives) drive.IsSelected = false;
+        foreach (var location in CommonFolders) location.IsSelected = false;
+        foreach (var location in CustomFolders) location.IsSelected = false;
+        foreach (var location in GameFolders)
+            location.IsSelected = location.Kind == ScanLocationKind.Roblox;
+
+        if (!GameFolders.Any(l => l.IsSelected))
+        {
+            var path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox");
+            var option = new ScanLocationOption
+            {
+                Label = "Roblox installation and versions",
+                Path = path,
+                Kind = ScanLocationKind.Roblox,
+                IsSelected = true
+            };
+            option.PropertyChanged += LocationOnPropertyChanged;
+            GameFolders.Add(option);
+        }
+
+        RaiseScopeProperties();
+    }
+
+    private void SignOutStaff()
+    {
+        _staffAccount = null;
+        StaffWorkspace = null;
+        OnPropertyChanged(nameof(StaffWorkspace));
+        OnPropertyChanged(nameof(StaffActorLine));
+        IsAuthenticated = false;
+        IsStaffMode = false;
+        _isParticipantMode = false;
+        OnPropertyChanged(nameof(IsParticipantMode));
+        OnPropertyChanged(nameof(ShowStaffChrome));
+        Auth.Reactivate();
+    }
+
+    private async Task SubmitParticipantReportAsync()
+    {
+        try
+        {
+            var cancelled = ScanState == ScanUiState.Cancelled;
+            var failed = ScanState == ScanUiState.Failed;
+            var incomplete = cancelled || failed || InaccessibleCount > 0 || _findingLimitReached;
+
+            if (cancelled)
+                AddIntegrityFinding("Scan cancelled", "The scan was cancelled before the selected scope was completed.",
+                    "Coverage is Incomplete. Locations that were not reached were not checked.");
+            if (failed)
+                AddIntegrityFinding("Scan failed", "The scan stopped because of an unexpected error.",
+                    "Coverage is Incomplete. No conclusion can be drawn from this run.");
+            if (_findingLimitReached)
+                AddIntegrityFinding("Finding limit reached", "The scan stopped collecting findings after the configured limit.",
+                    "Additional indicators may exist beyond the reported findings.");
+            if (InaccessibleCount > 0)
+                AddIntegrityFinding("Inaccessible locations", $"{InaccessibleCount} location(s) could not be read during the scan.",
+                    "Those locations were not checked. This is a coverage limitation, not proof of cheating.");
+
+            await TryAddParticipantProcessFindingsAsync();
+
+            var coverage = incomplete ? "Incomplete" : "Completed";
+            var report = new ScanReportRecord
+            {
+                CaseId = _participantCaseId,
+                CaseTitle = _participantCaseTitle,
+                DeviceAlias = _staffBackend.GetOrCreateInstallationId(),
+                AppVersion = AppInfo.Version,
+                RulesetVersion = "Embedded local indicator database (no online lookup)",
+                CoverageStatus = coverage,
+                ScanScope = ScanScopeDisplay,
+                Categories = ScanConfigurationSummary,
+                FilesChecked = FilesChecked,
+                DirectoriesChecked = DirectoriesChecked,
+                InaccessibleCount = InaccessibleCount,
+                InaccessibleAreas = InaccessibleAreas
+                    .Select(a => new ReportInaccessibleArea { Path = a.Path, Reason = a.Reason })
+                    .ToList(),
+                Findings = Findings.Select(ToReportFinding).ToList()
+            };
+
+            var result = await Task.Run(() => _staffBackend.SubmitReport(report));
+            if (result.Success)
+            {
+                ParticipantResultTone = coverage == "Completed" ? "Positive" : "Warning";
+                ParticipantResultTitle = coverage == "Completed" ? "Scan report sent" : "Incomplete scan report sent";
+                ParticipantResultDetail = coverage == "Completed"
+                    ? $"The consented Roblox scan report for case \"{_participantCaseTitle}\" was delivered to staff. Coverage: Completed. Findings: {report.Findings.Count}. A completed scan does not prove the PC is clean."
+                    : $"The report for case \"{_participantCaseTitle}\" was delivered and marked Incomplete. Coverage is partial or the scan was interrupted. Findings: {report.Findings.Count}. Staff will review it with that limitation.";
+            }
+            else
+            {
+                ParticipantResultTone = "Danger";
+                ParticipantResultTitle = "Report could not be sent";
+                ParticipantResultDetail = $"{result.Error} The local scan result was not delivered to staff.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ParticipantResultTone = "Danger";
+            ParticipantResultTitle = "Report could not be sent";
+            ParticipantResultDetail = $"An unexpected error occurred while preparing the report: {ex.Message}";
+        }
+
+        CurrentPageKey = "report-sent";
+    }
+
+    private void AppendRobloxReferenceLimitation()
+    {
+        if (_referenceLimitationAdded) return;
+        _referenceLimitationAdded = true;
+        AddIntegrityFinding("Version-aware Roblox reference not configured",
+            "No signed, version-aware reference hash list is configured in this build. Roblox client checks used local file signatures and publisher metadata only.",
+            "Without a trusted version-aware reference, official file contents cannot be hash-compared. Files were not executed or modified.");
+    }
+
+    private void AppendRobloxActivityFindings()
+    {
+        if (_activityFindingsAdded) return;
+        _activityFindingsAdded = true;
+        var tokens = _indicators.ExecutorNameTokens.Select(t => t.Token);
+        var result = RobloxActivityService.Query(tokens);
+        if (!result.Accessible)
+        {
+            AddIntegrityFinding("Roblox execution records unavailable", result.Limitation,
+                "Windows Prefetch is a partial execution record. Missing or unreadable Prefetch data is a coverage limitation, not proof of anything.");
+            return;
+        }
+
+        foreach (var record in result.Records)
+        {
+            Findings.Add(new ScanFinding
+            {
+                FileName = record.Name,
+                FullPath = record.Path,
+                FileType = "Prefetch execution record",
+                Explanation = "Windows Prefetch contains a record whose name matches Roblox or a configured related tool. This is a historical activity indicator, not proof that the tool was used to cheat.",
+                DetectionMethod = "Read-only Windows Prefetch file metadata (no prefetch parsing)",
+                Limitations = "Prefetch usually stores only a recent execution time and can be disabled. It cannot recover deleted files or provide a complete process history. Missing entries are not proof of removal.",
+                Category = FindingCategory.RobloxActivity,
+                Classification = FindingClassification.UnknownFile,
+                Confidence = ConfidenceLevel.Low,
+                Risk = RiskLevel.Low,
+                Evidence = $"Source: {record.Path}; Last Prefetch record update (UTC): {record.LastWriteUtc:yyyy-MM-dd HH:mm:ss}.",
+                ModifiedUtc = record.LastWriteUtc
+            });
+        }
+    }
+
+    private void AddIntegrityFinding(string name, string explanation, string limitations)
+    {
+        Findings.Add(new ScanFinding
+        {
+            FileName = name,
+            FullPath = "(scan coverage)",
+            FileType = "Scan integrity",
+            Explanation = explanation,
+            DetectionMethod = "Scan coverage accounting",
+            Limitations = limitations,
+            Category = FindingCategory.ScanIntegrity,
+            Classification = FindingClassification.PotentiallySuspicious,
+            Confidence = ConfidenceLevel.High,
+            Risk = RiskLevel.Low,
+            Evidence = explanation,
+            ModifiedUtc = DateTime.UtcNow
+        });
+    }
+
+    private async Task TryAddParticipantProcessFindingsAsync()
+    {
+        try
+        {
+            var candidates = RobloxProcessInspector.FindCandidates();
+            var official = candidates.FirstOrDefault(c => c.LooksOfficial);
+            if (official is null)
+            {
+                AddUnableToCheckFinding("Roblox process inspection", "No official Roblox client process was running or accessible during this scan.",
+                    "Process and module inspection was not performed. Only file checks ran.");
+                return;
+            }
+
+            var result = await Task.Run(() => RobloxProcessInspector.Inspect(official, CancellationToken.None))
+                .WaitAsync(TimeSpan.FromSeconds(45));
+
+            if (result.State != InspectorState.Completed)
+            {
+                var reason = result.AccessDenied
+                    ? "Windows denied access to part of the process module list."
+                    : result.ProcessEnded
+                        ? "The Roblox process ended during inspection."
+                        : result.Message;
+                AddUnableToCheckFinding("Roblox process inspection", string.IsNullOrWhiteSpace(reason)
+                    ? "The Roblox process could not be fully inspected."
+                    : reason, "Module inspection is read-only and may miss manually mapped code or scripts.");
+            }
+
+            var reviewModules = result.Modules.Where(m => m.IsReviewLocation).Take(60).ToList();
+            foreach (var module in reviewModules)
+            {
+                Findings.Add(new ScanFinding
+                {
+                    FileName = module.Name,
+                    FullPath = string.IsNullOrWhiteSpace(module.Path) ? "(module path unavailable)" : module.Path,
+                    FileType = "Loaded module",
+                    Explanation = "This module loaded by the official Roblox client is in a writable or temporary location. That can be legitimate, but deserves human review.",
+                    DetectionMethod = "Read-only process module enumeration and signature check",
+                    Limitations = "Ordinary module enumeration may not show every form of injected or manually mapped code. This is not proof of cheating.",
+                    Category = FindingCategory.ProcessModule,
+                    Classification = FindingClassification.PotentiallySuspicious,
+                    Confidence = ConfidenceLevel.Medium,
+                    Risk = RiskLevel.Medium,
+                    Evidence = $"Location reason: {module.LocationReason}. Signature: {module.Signature.StatusText}; publisher: {module.Signature.Subject ?? "none"}.",
+                    SizeBytes = module.SizeBytes,
+                    ModifiedUtc = DateTime.UtcNow,
+                    Signature = module.Signature,
+                    Sha256 = module.Sha256,
+                    HashNote = module.HashNote
+                });
+            }
+
+            if (result.ModulesAddedDuringInspection.Count > 0 || result.ModulesRemovedDuringInspection.Count > 0)
+            {
+                Findings.Add(new ScanFinding
+                {
+                    FileName = "Module list changed during inspection",
+                    FullPath = "(Roblox process)",
+                    FileType = "Scan integrity",
+                    Explanation = "Modules were added or removed while the module list was being inspected. This is a review item, not proof of injection.",
+                    DetectionMethod = "Before/after read-only module inventory comparison",
+                    Limitations = "Module load order changes naturally; compare the names and paths before drawing conclusions.",
+                    Category = FindingCategory.ScanIntegrity,
+                    Classification = FindingClassification.PotentiallySuspicious,
+                    Confidence = ConfidenceLevel.Low,
+                    Risk = RiskLevel.Low,
+                    Evidence = $"Added: {string.Join(", ", result.ModulesAddedDuringInspection.Take(20))}; removed: {string.Join(", ", result.ModulesRemovedDuringInspection.Take(20))}.",
+                    ModifiedUtc = DateTime.UtcNow
+                });
+            }
+        }
+        catch (TimeoutException)
+        {
+            AddUnableToCheckFinding("Roblox process inspection", "Process inspection did not finish within 45 seconds.",
+                "The module list may be incomplete; no conclusion about the running Roblox process can be drawn.");
+        }
+        catch (Exception ex)
+        {
+            AddUnableToCheckFinding("Roblox process inspection", $"Process inspection failed: {ex.Message}",
+                "The module list was not read. File checks are unaffected.");
+        }
+    }
+
+    private void AddUnableToCheckFinding(string name, string explanation, string limitations)
+    {
+        Findings.Add(new ScanFinding
+        {
+            FileName = name,
+            FullPath = "(not inspected)",
+            FileType = "Unable to check",
+            Explanation = explanation,
+            DetectionMethod = "Coverage reporting",
+            Limitations = limitations,
+            Category = FindingCategory.UnableToCheck,
+            Classification = FindingClassification.PotentiallySuspicious,
+            Confidence = ConfidenceLevel.Low,
+            Risk = RiskLevel.Info,
+            Evidence = explanation,
+            ModifiedUtc = DateTime.UtcNow
+        });
+    }
+
+    private static ReportFinding ToReportFinding(ScanFinding f, int index) => new()
+    {
+        Index = index,
+        FileName = f.FileName,
+        FullPath = f.FullPath,
+        FileType = f.FileType,
+        Explanation = f.Explanation,
+        Evidence = f.Evidence,
+        DetectionMethod = f.DetectionMethod,
+        Limitations = f.Limitations,
+        ReportCategory = f.ReportCategoryLabel,
+        ClassificationLabel = f.ClassificationLabel,
+        RiskLabel = f.RiskLabel,
+        ConfidenceLabel = f.ConfidenceLabel,
+        Sha256 = f.Sha256,
+        SignatureSummary = f.Signature.Subject is not null
+            ? $"{f.Signature.StatusText} - {f.Signature.Subject}"
+            : f.Signature.StatusText,
+        SizeBytes = f.SizeBytes,
+        ModifiedUtc = f.ModifiedUtc,
+        ReviewState = f.ReviewState,
+        ReviewNote = f.ReviewNote
+    };
 
     private bool _isCleanerScanning;
     private string _cleanerNote = "Run the preview to list candidate temporary files. Nothing is removed without your confirmation.";

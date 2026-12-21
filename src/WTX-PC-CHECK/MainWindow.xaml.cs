@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -101,6 +102,8 @@ public partial class MainWindow : Window
         var scrollViewer = _viewModel.CurrentPageKey switch
         {
             "roblox" or "minecraft" or "full" => ScanScrollViewer,
+            "cases" => CasesScrollViewer,
+            "report-sent" => ReportSentScrollViewer,
             "settings" => SettingsScrollViewer,
             "about" => AboutScrollViewer,
             _ => DashboardScrollViewer
@@ -188,6 +191,30 @@ public partial class MainWindow : Window
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void LoginPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && sender is PasswordBox box)
+            vm.Auth.SetPassword(box.Password);
+    }
+
+    private void SetupPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && sender is PasswordBox box)
+            vm.Auth.SetPassword(box.Password);
+    }
+
+    private void SetupConfirmPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && sender is PasswordBox box)
+            vm.Auth.SetConfirmPassword(box.Password);
+    }
+
+    private void NewStaffPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.StaffWorkspace is not null && sender is PasswordBox box)
+            vm.StaffWorkspace.NewStaffPassword = box.Password;
+    }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
     {

@@ -31,14 +31,19 @@ public enum FindingCategory
     ScriptReview,
     MinecraftReview,
     MalwareIndicator,
-    SecurityObservation
+    SecurityObservation,
+    ClientIntegrity,
+    ProcessModule,
+    RobloxActivity,
+    ScanIntegrity,
+    UnableToCheck
 }
 
 public enum FindingReviewState
 {
     NeedsReview,
     Expected,
-    NotRelevant
+    Reviewed
 }
 
 public sealed class ScanFinding
@@ -69,14 +74,14 @@ public sealed class ScanFinding
     public string ReviewLabel => ReviewState switch
     {
         FindingReviewState.Expected => "Expected",
-        FindingReviewState.NotRelevant => "Not relevant",
+        FindingReviewState.Reviewed => "Reviewed",
         _ => "Needs review"
     };
 
     public string ReviewTone => ReviewState switch
     {
         FindingReviewState.Expected => "Positive",
-        FindingReviewState.NotRelevant => "Neutral",
+        FindingReviewState.Reviewed => "Neutral",
         _ => "Warning"
     };
 
@@ -113,7 +118,23 @@ public sealed class ScanFinding
         FindingCategory.MinecraftReview => "Minecraft review",
         FindingCategory.MalwareIndicator => "Malware indicator",
         FindingCategory.SecurityObservation => "Windows security finding",
+        FindingCategory.ClientIntegrity => "Roblox client integrity",
+        FindingCategory.ProcessModule => "Roblox process module",
+        FindingCategory.RobloxActivity => "Roblox system activity",
+        FindingCategory.ScanIntegrity => "Scan integrity",
+        FindingCategory.UnableToCheck => "Unable to check",
         _ => "Finding"
+    };
+
+    public string ReportCategoryLabel => Category switch
+    {
+        FindingCategory.ScanIntegrity => "Scan Integrity",
+        FindingCategory.UnableToCheck => "Unable to Check",
+        _ when Classification is FindingClassification.KnownCheatClient
+            or FindingClassification.MalwareDetectedByWindowsSecurity
+            or FindingClassification.MalwareDetectedByLocalScanner => "Confirmed Indicator",
+        _ when Risk is RiskLevel.Medium or RiskLevel.High => "Suspicious",
+        _ => "Warning"
     };
 
     public string SizeText => AppFormat.Bytes(SizeBytes);
