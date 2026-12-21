@@ -254,9 +254,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         RecycleCleanerSelectionCommand = new AsyncRelayCommand(RecycleCleanerSelectionAsync, () => CleanerCandidates.Any(c => c.IsSelected) && !IsCleanerScanning);
         OpenCleanerItemCommand = new RelayCommand<CleanerCandidate>(OpenCleanerItem);
         SetUpdateIntervalCommand = new RelayCommand<string?>(SetUpdateInterval);
-        QuickPresetCommand = new RelayCommand(() => ApplyProfilePreset(ScanProfileKind.Quick, updatePage: true, resetSelections: true));
-        GamingPresetCommand = new RelayCommand(ApplyGamingPreset);
-        FullPresetCommand = new RelayCommand(() => { ApplyProfilePreset(ScanProfileKind.Roblox, updatePage: true, resetSelections: true); CurrentPageKey = "roblox"; });
+        QuickPresetCommand = new RelayCommand(() => ApplyRobloxPreset(lua: false, security: false, includeCustom: false));
+        GamingPresetCommand = new RelayCommand(() => ApplyRobloxPreset(lua: true, security: true, includeCustom: false));
+        FullPresetCommand = new RelayCommand(() => ApplyRobloxPreset(lua: true, security: true, includeCustom: true));
         NavigateCommand = new RelayCommand<string?>(Navigate);
         NavigateScanCommand = new RelayCommand(OpenScanWorkspace);
         NavigateSettingsCommand = new RelayCommand(() => Navigate("settings"));
@@ -521,19 +521,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _suppressProfilePresetOnPageChange = false;
     }
 
-    private void ApplyGamingPreset()
+    private void ApplyRobloxPreset(bool lua, bool security, bool includeCustom)
     {
-        ApplyProfilePreset(ScanProfileKind.Roblox, updatePage: false, resetSelections: true);
+        if (IsParticipantMode) return;
+        _activeProfileKind = ScanProfileKind.Roblox;
+        _selectedProfileOption = ProfileOptions.FirstOrDefault(p => p.Kind == ScanProfileKind.Roblox);
+        OnPropertyChanged(nameof(SelectedProfile));
+        OnPropertyChanged(nameof(ActiveProfileTitle));
+        OnPropertyChanged(nameof(ActiveProfileDescription));
+        OnPropertyChanged(nameof(ActiveProfileShortTitle));
         ScanRobloxExecutables = true;
-        ScanLuaScripts = true;
-        ScanMinecraftJars = false;
-        DetectMinecraftCheatIndicators = false;
-        IncludeWindowsSecurity = true;
+        ScanLuaScripts = lua;
+        IncludeWindowsSecurity = security;
         foreach (var drive in Drives) drive.IsSelected = false;
-        foreach (var location in GameFolders) location.IsSelected = location.Kind == ScanLocationKind.Roblox;
+        foreach (var location in CommonFolders) location.IsSelected = false;
+        foreach (var location in GameFolders)
+            location.IsSelected = location.Kind == ScanLocationKind.Roblox;
+        foreach (var location in CustomFolders)
+            location.IsSelected = includeCustom;
         RaiseScopeProperties();
         RaiseScanConfigurationProperties();
+        _suppressProfilePresetOnPageChange = true;
         CurrentPageKey = "roblox";
+        _suppressProfilePresetOnPageChange = false;
     }
 
     public void OpenFullScanSetup()
